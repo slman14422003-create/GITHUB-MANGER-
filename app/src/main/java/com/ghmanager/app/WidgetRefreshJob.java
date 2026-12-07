@@ -35,6 +35,10 @@ public class WidgetRefreshJob extends JobService {
         }
     }
 
+    static void requestNow(Context c) {
+        if (BuildWidgetProvider.ids(c).length > 0) runOnce(c);
+    }
+
     static void runOnce(Context c) {
         try {
             JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
@@ -91,7 +95,7 @@ public class WidgetRefreshJob extends JobService {
         for (int id : ids) {
             JSONObject cfg = BuildWidgetProvider.config(c, id);
             if (cfg == null) continue;
-            String key = cfg.optString("owner") + "/" + cfg.optString("repo") + "#" + cfg.optLong("id");
+            String key = cfg.optString("kind", "workflow") + ":" + cfg.optString("owner") + "/" + cfg.optString("repo") + "#" + cfg.optLong("id");
             Object[] res = done.get(key);
             if (res == null) {
                 res = fetch(api, cfg);
@@ -102,27 +106,57 @@ public class WidgetRefreshJob extends JobService {
         BuildWidgetProvider.renderAll(c);
     }
 
+    private static JSONObject runData(JSONObject r) throws Exception {
+        JSONObject d = new JSONObject();
+        d.put("at", System.currentTimeMillis());
+        if (r == null) {
+            d.put("has", false);
+            return d;
+        }
+        boolean active = Status.isActive(r.optString("status"));
+        long s = Fmt.parse(Fmt.s(r, "run_started_at"));
+        long e = active ? System.currentTimeMillis() : Fmt.parse(Fmt.s(r, "updated_at"));
+        d.put("has", true);
+        d.put("runId", r.optLong("id"));
+        d.put("number", r.optInt("run_number"));
+        d.put("status", r.optString("status"));
+        d.put("conclusion", r.isNull("conclusion") ? "" : r.optString("conclusion"));
+        d.put("branch", Fmt.s(r, "head_branch"));
+        d.put("created", Fmt.parse(Fmt.s(r, "created_at")));
+        d.put("ms", s > 0 && e >= s ? e - s : 0);
+        return d;
+    }
+
     private static Object[] fetch(GitHubApi api, JSONObject cfg) {
         try {
-            JSONArray a = api.listRuns(cfg.optString("owner"), cfg.optString("repo"), cfg.optLong("id"), null, null,
-                    1, 1).optJSONArray("workflow_runs");
-            JSONObject d = new JSONObject();
-            d.put("at", System.currentTimeMillis());
-            if (a != null && a.length() > 0) {
-                JSONObject r = a.getJSONObject(0);
-                boolean active = Status.isActive(r.optString("status"));
-                long s = Fmt.parse(Fmt.s(r, "run_started_at"));
-                long e = active ? System.currentTimeMillis() : Fmt.parse(Fmt.s(r, "updated_at"));
-                d.put("has", true);
-                d.put("runId", r.optLong("id"));
-                d.put("number", r.optInt("run_number"));
-                d.put("status", r.optString("status"));
-                d.put("conclusion", r.isNull("conclusion") ? "" : r.optString("conclusion"));
-                d.put("branch", Fmt.s(r, "head_branch"));
-                d.put("created", Fmt.parse(Fmt.s(r, "created_at")));
-                d.put("ms", s > 0 && e >= s ? e - s : 0);
+            String o = cfg.optString("owner");
+            String r = cfg.optString("repo");
+            String kind = cfg.optString("kind", "workflow");
+            JSONObject d;
+            if ("workflow".equals(kind)) {
+                JSONArray a = api.listRuns(o, r, cfg.optLong("id"), null, null, 1, 1).optJSONArray("workflow_runs");
+                d = runData(a != null && a.length() > 0 ? a.getJSONObject(0) : null);
+            } else if ("latestrun".equals(kind)) {
+                d = runData(api.ext().latestRun(o, r));
+            } else if ("release".equals(kind)) {
+                JSONObject rel = api.ext().latestRelease(o, r);
+                d = new JSONObject();
+                d.put("at", System.currentTimeMillis());
+                d.put("has", rel != null);
+                if (rel != null) {
+                    d.put("tag", rel.optString("tag_name"));
+                    d.put("name", rel.optString("name"));
+                    d.put("releaseId", rel.optLong("id"));
+                    d.put("published", Fmt.parse(Fmt.s(rel, "published_at")));
+                }
             } else {
-                d.put("has", false);
+                JSONObject repo = api.getRepo(o, r);
+                d = new JSONObject();
+                d.put("at", System.currentTimeMillis());
+                d.put("issues", repo.optInt("open_issues_count"));
+                d.put("stars", repo.optInt("stargazers_count"));
+                d.put("forks", repo.optInt("forks_count"));
+                d.put("pushed", Fmt.parse(Fmt.s(repo, "pushed_at")));
             }
             return new Object[]{"ok", d};
         } catch (GitHubApi.ApiException e) {

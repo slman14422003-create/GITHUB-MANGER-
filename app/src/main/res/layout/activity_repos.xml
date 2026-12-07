@@ -18,8 +18,8 @@
 
         <ImageView
             android:id="@+id/btnAccount"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:clickable="true"
             android:contentDescription="@string/acc_title"
             android:focusable="true" />
@@ -55,8 +55,8 @@
 
         <FrameLayout
             android:id="@+id/btnStatus"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_marginEnd="2dp"
             android:background="@drawable/bg_icon_btn"
             android:clickable="true"
@@ -83,8 +83,8 @@
         <ImageButton
             android:id="@+id/btnSearch"
             style="@style/IconButton"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_marginEnd="2dp"
             android:contentDescription="@string/us_open"
             android:src="@drawable/ic_search" />
@@ -92,8 +92,8 @@
         <ImageButton
             android:id="@+id/btnCleanup"
             style="@style/IconButton"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_marginEnd="2dp"
             android:contentDescription="@string/rs_cleanup"
             android:src="@drawable/ic_trash_sweep" />
@@ -101,8 +101,8 @@
         <ImageButton
             android:id="@+id/btnNew"
             style="@style/IconButton"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_marginEnd="2dp"
             android:contentDescription="@string/new_repo"
             android:src="@drawable/ic_add" />
@@ -114,8 +114,8 @@
         <ImageButton
             android:id="@+id/btnRefresh"
             style="@style/IconButton"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:contentDescription="@string/refresh"
             android:src="@drawable/ic_refresh" />
 
@@ -258,7 +258,8 @@
             <TextView
                 android:id="@+id/storeClear"
                 android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
+            android:minHeight="48dp"
                 android:layout_gravity="end|center_vertical"
                 android:contentDescription="@string/store_clear_search"
                 android:gravity="center"

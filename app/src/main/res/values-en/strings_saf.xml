@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="saf_title">Granted folders</string>
+    <string name="saf_subtitle">You choose which folders the app can see</string>
+    <string name="saf_intro">The app only reaches folders you grant through the system folder picker, without the all files permission.</string>
+    <string name="saf_add_folder">Add folder</string>
+    <string name="saf_new_folder">New folder</string>
+    <string name="saf_granted_sub">Access granted</string>
+    <string name="saf_manage">Manage access</string>
+    <string name="saf_revoke">Revoke access to %s</string>
+    <string name="saf_empty">This folder is empty</string>
+    <string name="saf_copy_to_app">Copy to app folder for upload</string>
+    <string name="saf_delete">Delete</string>
+    <string name="saf_delete_msg">Delete \"%s\" permanently?</string>
+    <string name="saf_delete_failed">Could not delete: %s</string>
+    <string name="saf_copy_failed">Could not copy: %s</string>
+    <string name="saf_create_failed">Could not create the folder</string>
+    <string name="saf_grant_failed">The system refused to keep access to this folder</string>
+    <string name="saf_no_picker">No folder picker is available on this device</string>
+    <string name="saf_all_files">\"All files\" mode</string>
+    <string name="saf_all_files_sub">Optional and off by default. Browse all storage instead of only the granted folders</string>
+    <string name="saf_all_unavailable">This build does not include the all files permission</string>
+    <string name="saf_choose_title">File access</string>
+    <string name="saf_choose_msg">Pick a folder for the app to work with. It will not see anything else.</string>
+    <string name="saf_choose_msg_full">Pick a folder (recommended), or turn on the optional \"All files\" mode.</string>
+    <string name="saf_pick_folder">Pick a folder</string>
+    <string name="saf_enable_all">All files</string>
+    <string name="apk_share_title">Open APK with</string>
+</resources>

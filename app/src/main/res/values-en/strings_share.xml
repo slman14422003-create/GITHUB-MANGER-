@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sh_title">Share to GitHub</string>
+    <string name="sh_files">%s files</string>
+    <string name="sh_text">Text</string>
+    <string name="sh_upload">Upload to a repository</string>
+    <string name="sh_upload_sub">One commit per file</string>
+    <string name="sh_gist">Create a Gist</string>
+    <string name="sh_issue">New issue</string>
+    <string name="sh_pick_repo">Choose a repository</string>
+    <string name="sh_folder">Folder inside the repository (optional)</string>
+    <string name="sh_branch">Branch</string>
+    <string name="sh_message">Commit message</string>
+    <string name="sh_msg_default">Add %s</string>
+    <string name="sh_filename">File name</string>
+    <string name="sh_public">Public</string>
+    <string name="sh_issue_title">Title</string>
+    <string name="sh_issue_body">Description</string>
+    <string name="sh_nothing">Nothing to share</string>
+    <string name="sh_no_repos">No repositories</string>
+    <string name="sh_too_big">%s is over the 20 MB limit</string>
+    <string name="sh_unreadable">Could not read %s</string>
+    <string name="sh_done_files">Uploaded %s files</string>
+    <string name="sh_uploading">Uploading files</string>
+    <string name="sh_gist_done">Gist created</string>
+    <string name="sh_issue_done">Issue created</string>
+    <string name="sh_text_needed">This option needs text</string>
+    <string name="sh_shared_text">Shared text</string>
+</resources>

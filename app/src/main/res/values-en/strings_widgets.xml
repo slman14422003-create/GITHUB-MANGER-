@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wdg_k_repo">Favorite repository</string>
+    <string name="wdg_k_repo_d">Stars, forks and last activity of a repository</string>
+    <string name="wdg_k_issues">Open issues</string>
+    <string name="wdg_k_issues_d">Open issue count of a repository</string>
+    <string name="wdg_k_release">Latest release</string>
+    <string name="wdg_k_release_d">Latest published release of a repository</string>
+    <string name="wdg_k_run">Latest run</string>
+    <string name="wdg_k_run_d">Status of the latest workflow run of a repository</string>
+    <string name="wdg_pick_repo">Choose a repository for the widget</string>
+    <string name="wdg_issues_n">%s open</string>
+    <string name="wdg_issues_meta">Includes open pull requests</string>
+    <string name="wdg_no_release">No releases</string>
+    <string name="wdg_repo_meta" formatted="false">%s forks · %s</string>
+    <string name="wdg_release_meta" formatted="false">%s · %s</string>
+    <string name="wdg_config_repo">Tap to choose a repository</string>
+</resources>

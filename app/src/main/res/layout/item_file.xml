@@ -113,8 +113,8 @@
         <ImageButton
             android:id="@+id/more"
             style="@style/IconButton"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_marginStart="4dp"
             android:contentDescription="@string/more"
             android:focusable="false"

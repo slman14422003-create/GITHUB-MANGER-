@@ -156,8 +156,8 @@
         <ImageButton
             android:id="@+id/selClose"
             style="@style/IconButton"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:contentDescription="@string/sel_close"
             android:src="@drawable/ic_cancel" />
 

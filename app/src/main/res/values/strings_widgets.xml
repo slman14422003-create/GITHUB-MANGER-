@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wdg_k_repo">مستودع مفضل</string>
+    <string name="wdg_k_repo_d">نجوم وتفريعات وآخر نشاط لمستودع</string>
+    <string name="wdg_k_issues">المشاكل المفتوحة</string>
+    <string name="wdg_k_issues_d">عدد الـ Issues المفتوحة في مستودع</string>
+    <string name="wdg_k_release">آخر إصدار</string>
+    <string name="wdg_k_release_d">آخر إصدار منشور في مستودع</string>
+    <string name="wdg_k_run">آخر تشغيل</string>
+    <string name="wdg_k_run_d">حالة آخر تشغيل لمستودع</string>
+    <string name="wdg_pick_repo">اختر مستودعاً للويدجت</string>
+    <string name="wdg_issues_n">%s مفتوحة</string>
+    <string name="wdg_issues_meta">تشمل طلبات الدمج المفتوحة</string>
+    <string name="wdg_no_release">لا إصدارات</string>
+    <string name="wdg_repo_meta" formatted="false">%s تفريع · %s</string>
+    <string name="wdg_release_meta" formatted="false">%s · %s</string>
+    <string name="wdg_config_repo">اضغط لاختيار مستودع</string>
+</resources>

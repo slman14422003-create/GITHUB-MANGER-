@@ -101,7 +101,22 @@ public final class Verify {
             if (path.contains("/git/refs/") && body != null && body.optBoolean("force")) return FORCE;
             return null;
         }
+        if (method.equals("POST")) {
+            if (path.matches("/repos/[^/]+/[^/]+/transfer")) return REPO;
+            if (path.contains("/rulesets")) return PROTECTION;
+            if (path.contains("/pending_deployments")) return ACTIONS;
+            if (path.matches("/repos/[^/]+/[^/]+/generate")) return REPO;
+            if (path.contains("/actions/runners/") && (path.endsWith("/registration-token") || path.endsWith("/remove-token"))) return ACTIONS;
+            if (path.contains("/personal-access-tokens/")) return SECRETS;
+            if (path.equals("/graphql") && body != null) {
+                String q = body.optString("query");
+                if (q.contains("enablePullRequestAutoMerge")) return MERGE;
+                if (q.contains("transferIssue")) return REPO;
+            }
+            return null;
+        }
         if (method.equals("PUT")) {
+            if (path.contains("/rulesets/")) return PROTECTION;
             if (path.contains("/actions/secrets/")) return SECRETS;
             if (path.contains("/collaborators/")) return COLLAB;
             if (path.endsWith("/protection")) return PROTECTION;

@@ -17,19 +17,23 @@
         android:layout_marginTop="4dp"
         android:layout_marginEnd="14dp"
         android:background="@drawable/bg_card"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
+        android:gravity="fill_horizontal"
+        android:orientation="vertical"
         android:paddingStart="8dp"
         android:paddingTop="4dp"
         android:paddingEnd="8dp"
         android:paddingBottom="4dp"
         android:visibility="gone">
-
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
         <ImageButton
             android:id="@+id/selClose"
             style="@style/IconButton"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:contentDescription="@string/cancel"
             android:src="@drawable/ic_cancel" />
 
@@ -43,11 +47,18 @@
             android:textColor="?attr/cTextPrimary"
             android:textSize="15sp" />
 
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
         <ImageButton
             android:id="@+id/selAll"
             style="@style/IconButton"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="48dp"
             android:layout_marginEnd="4dp"
             android:contentDescription="@string/fm_select_all"
             android:src="@drawable/ic_check_circle" />
@@ -55,8 +66,9 @@
         <ImageButton
             android:id="@+id/selCopy"
             style="@style/IconButton"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="48dp"
             android:layout_marginEnd="4dp"
             android:contentDescription="@string/fm_copy"
             android:src="@drawable/ic_copy" />
@@ -64,8 +76,9 @@
         <ImageButton
             android:id="@+id/selCut"
             style="@style/IconButton"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="48dp"
             android:layout_marginEnd="4dp"
             android:contentDescription="@string/fm_move"
             android:src="@drawable/ic_scissors" />
@@ -73,8 +86,9 @@
         <ImageButton
             android:id="@+id/selDelete"
             style="@style/IconButton"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="48dp"
             android:layout_marginEnd="4dp"
             android:contentDescription="@string/delete"
             android:src="@drawable/ic_delete" />
@@ -82,8 +96,9 @@
         <ImageButton
             android:id="@+id/selUpload"
             style="@style/IconButton"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="48dp"
             android:layout_marginEnd="4dp"
             android:contentDescription="@string/fm_gh_upload"
             android:src="@drawable/ic_upload" />
@@ -91,10 +106,13 @@
         <ImageButton
             android:id="@+id/selMore"
             style="@style/IconButton"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="48dp"
             android:contentDescription="@string/more"
             android:src="@drawable/ic_more" />
+    
+        </LinearLayout>
     </LinearLayout>
 
     <EditText
@@ -401,8 +419,8 @@
         <ImageButton
             android:id="@+id/pickAll"
             style="@style/IconButton"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_marginEnd="4dp"
             android:contentDescription="@string/fm_select_all"
             android:src="@drawable/ic_check_circle"

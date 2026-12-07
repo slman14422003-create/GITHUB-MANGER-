@@ -16,4 +16,6 @@
     <item name="run_time_tag" type="id" />
     <item name="detailScroll" type="id" />
     <item name="store_stats" type="id" />
+    <item name="tag_draft" type="id" />
+    <item name="tag_nodraft" type="id" />
 </resources>

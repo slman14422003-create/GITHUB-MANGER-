@@ -1,6 +1,5 @@
 package com.ghmanager.app;
 
-import android.app.Activity;
 import android.app.KeyguardManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -25,7 +24,7 @@ import androidx.core.app.NotificationCompat;
 import java.security.SecureRandom;
 import java.util.Locale;
 
-public class VerifyActivity extends Activity {
+public class VerifyActivity extends androidx.appcompat.app.AppCompatActivity {
     static final String EXTRA_TOKEN = "tok";
     private static final int REQ = 78;
     private static final int NOTE = 7801;
@@ -134,6 +133,38 @@ public class VerifyActivity extends Activity {
         setContentView(root);
         Fx.slideIn(root);
 
+        if (b != null) {
+            finish();
+            return;
+        }
+        root.post(this::startAuth);
+    }
+
+    private void startAuth() {
+        if (isFinishing() || done) return;
+        if (!Biometric.available(this)) {
+            legacy();
+            return;
+        }
+        Biometric.prompt(this, getString(R.string.app_name), getString(R.string.verify_title), new Biometric.Result() {
+            @Override
+            public void ok() {
+                authed();
+            }
+
+            @Override
+            public void cancelled() {
+                finish();
+            }
+
+            @Override
+            public void unavailable() {
+                legacy();
+            }
+        });
+    }
+
+    private void legacy() {
         KeyguardManager km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
         Intent i = km == null ? null : km.createConfirmDeviceCredentialIntent(
                 getString(R.string.app_name), getString(R.string.verify_title));
@@ -141,8 +172,7 @@ public class VerifyActivity extends Activity {
             finish();
             return;
         }
-        if (b == null) startActivityForResult(i, REQ);
-        else finish();
+        startActivityForResult(i, REQ);
     }
 
     @Override
@@ -153,6 +183,10 @@ public class VerifyActivity extends Activity {
             finish();
             return;
         }
+        authed();
+    }
+
+    private void authed() {
         if (totp) {
             expires = SystemClock.elapsedRealtime() + 110_000L;
             tickHandler.removeCallbacks(ticker);

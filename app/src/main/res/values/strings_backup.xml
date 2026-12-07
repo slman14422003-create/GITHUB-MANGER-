@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bk_title">نسخة احتياطية للإعدادات</string>
+    <string name="bk_export">تصدير الإعدادات</string>
+    <string name="bk_export_sub">ملف مشفّر بكلمة مرور (AES-256) بلا رموز دخول أو أسرار</string>
+    <string name="bk_import">استيراد الإعدادات</string>
+    <string name="bk_import_sub">يستبدل الإعدادات غير السرية الحالية</string>
+    <string name="bk_note">لا تُحفظ رموز الدخول ولا أسرار التحقق ولا إعدادات القفل.</string>
+    <string name="bk_password">كلمة المرور</string>
+    <string name="bk_password2">أعد كتابة كلمة المرور</string>
+    <string name="bk_pw_short">8 أحرف على الأقل</string>
+    <string name="bk_pw_mismatch">كلمتا المرور غير متطابقتين</string>
+    <string name="bk_exported">تم تصدير الإعدادات</string>
+    <string name="bk_imported">تم استيراد %s إعداداً</string>
+    <string name="bk_bad">كلمة المرور خاطئة أو الملف تالف</string>
+    <string name="bk_empty">لا توجد إعدادات صالحة في الملف</string>
+    <string name="bk_working">جارٍ التشفير…</string>
+    <string name="bk_file_name">ghmanager-settings.ghmb</string>
+</resources>

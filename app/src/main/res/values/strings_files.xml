@@ -118,10 +118,10 @@
     <string name="perm_denied">غير ممنوح</string>
     <string name="perm_auto">تلقائي</string>
     <string name="perm_files_title">الوصول إلى الملفات</string>
-    <string name="perm_files_sub_r">لتصفّح كل ملفات الجهاز في مدير الملفات (إذن «الوصول لكل الملفات»)</string>
+    <string name="perm_files_sub_r">للعمل مع المجلدات التي تختارها، أو كل الملفات في الوضع الاختياري</string>
     <string name="perm_files_sub">لقراءة الملفات وكتابتها في مدير الملفات</string>
     <string name="perm_install_title">تثبيت التطبيقات</string>
-    <string name="perm_install_sub">لتثبيت ملفات APK التي تبنيها وتنزّلها من GitHub Actions</string>
+    <string name="perm_install_sub">يُستخدم فقط لتثبيت تحديثات هذا التطبيق</string>
     <string name="perm_install_dialog">لتثبيت ملف APK يجب السماح لهذا التطبيق بتثبيت التطبيقات من مصادر غير معروفة. افتح الإعدادات وفعّل الخيار ثم ارجع واضغط تثبيت مرة أخرى.</string>
     <string name="perm_open_settings">فتح الإعدادات</string>
     <string name="perm_internet_title">الإنترنت</string>

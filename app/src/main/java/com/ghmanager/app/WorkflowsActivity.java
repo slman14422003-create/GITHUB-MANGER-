@@ -122,6 +122,8 @@ public class WorkflowsActivity extends BaseRepoActivity {
                 } else {
                     toast(R.string.pw_limit);
                 }
+                Shortcuts.refresh(this);
+                WidgetRefreshJob.requestNow(this);
                 render();
             } else {
                 openStats(id, name);

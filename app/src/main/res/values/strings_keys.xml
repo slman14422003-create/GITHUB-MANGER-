@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ky_title">المفاتيح والتوقيع</string>
+    <string name="ky_ssh">مفاتيح SSH</string>
+    <string name="ky_gpg">مفاتيح GPG</string>
+    <string name="ky_sign">مفاتيح توقيع SSH</string>
+    <string name="ky_verify">التحقق من التوقيع</string>
+    <string name="ky_add">إضافة مفتاح</string>
+    <string name="ky_key_title">العنوان</string>
+    <string name="ky_key_body">المفتاح العام</string>
+    <string name="ky_gpg_body">مفتاح GPG العام (ASCII armored)</string>
+    <string name="ky_delete_msg">حذف المفتاح %s؟</string>
+    <string name="ky_none">لا مفاتيح</string>
+    <string name="ky_can_sign">للتوقيع</string>
+    <string name="ky_expires">ينتهي %s</string>
+    <string name="ky_target">الفرع المستهدف</string>
+    <string name="ky_target_hint">المالك/المستودع</string>
+    <string name="ky_branch_hint">الفرع</string>
+    <string name="ky_pick_target">اختر مستودعاً وفرعاً</string>
+    <string name="ky_require">اشتراط التوقيعات على هذا الفرع</string>
+    <string name="ky_require_on">مفعّل</string>
+    <string name="ky_require_off">معطّل</string>
+    <string name="ky_require_fail">تتطلب حماية الفرع صلاحية الإدارة</string>
+    <string name="ky_commit_ok">موثّق</string>
+    <string name="ky_commit_bad">غير موثّق: %s</string>
+    <string name="ky_bad_target">أدخل المالك/المستودع</string>
+    <string name="ky_recent">آخر الكوميتات</string>
+    <string name="sl_title">قوائم النجوم</string>
+    <string name="sl_new">قائمة جديدة</string>
+    <string name="sl_edit">تعديل القائمة</string>
+    <string name="sl_name">اسم القائمة</string>
+    <string name="sl_desc">الوصف</string>
+    <string name="sl_private">خاصة</string>
+    <string name="sl_items">عرض المستودعات</string>
+    <string name="sl_delete_msg">حذف القائمة %s؟ لن تُحذف المستودعات.</string>
+    <string name="sl_none">لا قوائم</string>
+    <string name="sl_empty_list">القائمة فارغة</string>
+    <string name="sl_count">%s مستودع</string>
+    <string name="sl_add_to">إضافة إلى قوائم النجوم</string>
+    <string name="sl_saved">تم تحديث القوائم</string>
+    <string name="sl_no_lists">أنشئ قائمة أولاً من الحساب</string>
+    <string name="sl_pick_title">قوائم %s</string>
+</resources>
