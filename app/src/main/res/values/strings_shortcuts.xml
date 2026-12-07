@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sc_notifications">الإشعارات</string>
+    <string name="sc_notifications_long">فتح الإشعارات</string>
+    <string name="sc_repos">المستودعات</string>
+    <string name="sc_repos_long">فتح قائمة المستودعات</string>
+    <string name="sc_last_repo">آخر مستودع</string>
+    <string name="sc_new_issue">Issue جديد</string>
+    <string name="sc_new_issue_long">Issue جديد في %s</string>
+    <string name="sc_run">تشغيل مثبّت</string>
+    <string name="sc_run_long">آخر تشغيلات %s</string>
+    <string name="tl_label">حالة التشغيل</string>
+    <string name="tl_none">اضغط للإعداد</string>
+    <string name="tl_title">مستودع البلاطة</string>
+    <string name="tl_pick">اختر المستودع الذي تعرض حالة آخر تشغيل له</string>
+    <string name="tl_saved">تم الحفظ</string>
+    <string name="tl_no_runs">لا تشغيلات</string>
+    <string name="tl_error">تعذر التحديث</string>
+    <string name="tl_remove">إزالة الإعداد</string>
+</resources>

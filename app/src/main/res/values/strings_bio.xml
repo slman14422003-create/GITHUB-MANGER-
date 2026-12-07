@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bio_hint">استخدم بصمتك أو رمز القفل</string>
+    <string name="bio_verify_sub">تأكيد عملية حساسة</string>
+</resources>

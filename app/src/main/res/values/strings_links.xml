@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dl_opening">جارٍ فتح الرابط…</string>
+    <string name="dl_release_fail">تعذر العثور على الإصدار</string>
+    <string name="dl_default_row">فتح روابط GitHub في التطبيق</string>
+    <string name="dl_default_sub">فعّل روابط github.com من صفحة «الفتح افتراضياً» في النظام</string>
+    <string name="dl_default_fail">تعذر فتح إعدادات الفتح الافتراضي</string>
+    <string name="dl_default_note">لا يمكن لـ GitHub التحقق من هذا التطبيق، لذا يجب إضافة الروابط يدوياً من إعدادات النظام.</string>
+</resources>
