@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Used only by the in-app updater (Perms.installUpdate). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
+    <!-- uploads, downloads and update downloads keep running in the background (foreground service) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
+    <!-- All-files access: resolves to MANAGE_EXTERNAL_STORAGE unless the build uses -PnoAllFiles=true. -->
+    <uses-permission
+        android:name="${allFilesPermission}"
+        tools:ignore="ScopedStorage" />
+
+    <queries>
+        <intent>
+            <action android:name="org.unifiedpush.android.distributor.REGISTER" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".App"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:usesCleartextTraffic="false"
+        android:hasFragileUserData="false"
+        android:enableOnBackInvokedCallback="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme">
+
+        <property
+            android:name="android.window.PROPERTY_ACTIVITY_EMBEDDING_SPLITS_ENABLED"
+            android:value="true" />
+
+        <activity
+            android:name=".LoginActivity"
+            android:exported="true"
+            android:theme="@style/Theme.App.Starting">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity>
+        <activity android:name=".OnboardingActivity" android:exported="false" />
+        <activity android:name=".SafBrowserActivity" android:exported="false" />
+        <activity android:name=".ChangelogActivity" android:exported="false" />
+        <activity android:name=".ReposActivity" android:exported="false" />
+        <activity android:name=".CleanupActivity" android:exported="false" />
+        <activity android:name=".BrowserActivity" android:exported="false" />
+        <activity android:name=".RepoHomeActivity" android:exported="false" />
+        <activity android:name=".ActionsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".RunDetailActivity" android:exported="false" />
+        <activity android:name=".LogActivity" android:exported="false" />
+        <activity android:name=".CommitDiffActivity" android:exported="false" />
+        <activity android:name=".TransfersActivity" android:exported="false" />
+        <activity android:name=".WorkflowsActivity" android:exported="false" />
+        <activity android:name=".ActionsDataActivity" android:exported="false" />
+        <activity android:name=".ReleasesActivity" android:exported="false" />
+        <activity android:name=".ReleaseDetailActivity" android:exported="false" />
+        <activity android:name=".CommitsActivity" android:exported="false" />
+        <activity android:name=".IssuesActivity" android:exported="false" />
+        <activity android:name=".IssueDetailActivity" android:exported="false" />
+        <activity android:name=".ForkActivity" android:exported="false" />
+        <activity android:name=".BranchesActivity" android:exported="false" />
+        <activity android:name=".RepoSettingsActivity" android:exported="false" />
+        <activity android:name=".InsightsActivity" android:exported="false" />
+        <activity android:name=".EditorActivity" android:exported="false" android:launchMode="singleTop" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".FileManagerActivity" android:exported="false" />
+        <activity android:name=".FileEditActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".SettingsActivity" android:exported="false" />
+        <activity android:name=".UpdateActivity" android:exported="false" />
+        <activity android:name=".AdvancedSettingsActivity" android:exported="false" />
+        <activity android:name=".CollaboratorsActivity" android:exported="false" />
+        <activity android:name=".LockActivity" android:exported="false" android:launchMode="singleTop" android:excludeFromRecents="true" />
+        <activity android:name=".VerifyActivity" android:exported="false" android:excludeFromRecents="true" />
+        <activity android:name=".AuditLogActivity" android:exported="false" />
+        <activity android:name=".PromptsActivity" android:exported="false" />
+        <activity android:name=".AccountActivity" android:exported="false" />
+        <activity android:name=".PermissionsActivity" android:exported="false" />
+        <activity android:name=".CodeSearchActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".SearchActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".NotificationsActivity" android:exported="false" />
+
+        <activity android:name=".PullsActivity" android:exported="false" />
+        <activity android:name=".PullDetailActivity" android:exported="false" />
+        <activity android:name=".ChecksActivity" android:exported="false" />
+        <activity android:name=".ReviewThreadsActivity" android:exported="false" />
+        <activity android:name=".LabelsActivity" android:exported="false" />
+        <activity android:name=".MilestonesActivity" android:exported="false" />
+        <activity android:name=".TimelineActivity" android:exported="false" />
+        <activity android:name=".IssueManageActivity" android:exported="false" />
+        <activity android:name=".BlameActivity" android:exported="false" />
+        <activity android:name=".SplitDiffActivity" android:exported="false" />
+        <activity android:name=".RepoAdminActivity" android:exported="false" />
+        <activity android:name=".RulesetsActivity" android:exported="false" />
+        <activity android:name=".EnvironmentsActivity" android:exported="false" />
+        <activity android:name=".RunnersActivity" android:exported="false" />
+        <activity android:name=".RunInsightsActivity" android:exported="false" />
+        <activity android:name=".AlertsActivity" android:exported="false" />
+        <activity android:name=".AccountSecurityActivity" android:exported="false" />
+        <activity android:name=".GistsActivity" android:exported="false" />
+        <activity android:name=".DiscussionsActivity" android:exported="false" />
+        <activity android:name=".DiscussionDetailActivity" android:exported="false" />
+        <activity android:name=".ProjectsActivity" android:exported="false" />
+        <activity android:name=".PagesActivity" android:exported="false" />
+        <activity android:name=".WebhooksActivity" android:exported="false" />
+        <activity android:name=".WikiActivity" android:exported="false" />
+        <activity android:name=".BuildStatsActivity" android:exported="false" />
+        <activity android:name=".RunCompareActivity" android:exported="false" />
+        <activity android:name=".QueueActivity" android:exported="false" />
+        <activity android:name=".SyncQueueActivity" android:exported="false" />
+        <activity android:name=".ConflictActivity" android:exported="false" />
+        <activity android:name=".PinnedWorkflowsActivity" android:exported="false" />
+        <activity android:name=".WidgetConfigActivity" android:exported="true" android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <receiver android:name=".BuildWidgetProvider" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/build_widget_info" />
+        </receiver>
+
+        <service
+            android:name=".CommitQueueJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service
+            android:name=".SyncQueueJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service
+            android:name=".WidgetRefreshJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service
+            android:name=".TransferService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- keeps the in-app language choice across restarts on Android 12 and older -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+        <activity android:name=".OrgsActivity" android:exported="false" />
+        <activity android:name=".OrgActivity" android:exported="false" />
+        <activity android:name=".TeamActivity" android:exported="false" />
+        <activity android:name=".UserProfileActivity" android:exported="false" />
+        <activity android:name=".FollowListActivity" android:exported="false" />
+        <activity android:name=".KeysActivity" android:exported="false" />
+        <activity android:name=".StarListsActivity" android:exported="false" />
+        <activity android:name=".BackupActivity" android:exported="false" />
+        <activity android:name=".PushSettingsActivity" android:exported="false" />
+        <activity
+            android:name=".DeepLinkActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="github.com" />
+                <data android:host="www.github.com" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".ShareActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/sh_title">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".RunTileConfigActivity"
+            android:exported="true"
+            android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".RunTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_run"
+            android:label="@string/tl_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <receiver android:name=".UnifiedPushReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.MESSAGE" />
+                <action android:name="org.unifiedpush.android.connector.NEW_ENDPOINT" />
+                <action android:name="org.unifiedpush.android.connector.REGISTRATION_FAILED" />
+                <action android:name="org.unifiedpush.android.connector.UNREGISTERED" />
+            </intent-filter>
+        </receiver>
+        <receiver android:name=".PushActionReceiver" android:exported="false" />
+
+        <service
+            android:name=".FcmService"
+            android:enabled="${fcmEnabled}"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <receiver android:name=".RepoWidgetProvider" android:exported="true" android:label="@string/wdg_k_repo">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_repo_info" />
+        </receiver>
+        <receiver android:name=".IssuesWidgetProvider" android:exported="true" android:label="@string/wdg_k_issues">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_issues_info" />
+        </receiver>
+        <receiver android:name=".ReleaseWidgetProvider" android:exported="true" android:label="@string/wdg_k_release">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_release_info" />
+        </receiver>
+        <receiver android:name=".RunWidgetProvider" android:exported="true" android:label="@string/wdg_k_run">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_run_info" />
+        </receiver>
+    </application>
+</manifest>
