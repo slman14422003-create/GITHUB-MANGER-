@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="dl_opening">Opening link…</string>
-    <string name="dl_release_fail">Could not find the release</string>
-    <string name="dl_default_row">Open GitHub links in this app</string>
-    <string name="dl_default_sub">Enable github.com links on the system \"Open by default\" page</string>
-    <string name="dl_default_fail">Could not open the default-link settings</string>
-    <string name="dl_default_note">GitHub cannot verify this app, so the links must be added manually in system settings.</string>
-</resources>
