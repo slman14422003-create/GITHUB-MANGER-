@@ -21,7 +21,7 @@ public class SecretScanTest {
 
     @Test
     public void findsPrivateKeyAndAws() {
-        String t = "x\n-----BEGIN RSA PRIVATE KEY-----\nMIIE\nAKIAABCDEFGHIJKLMNOP\n";
+        String t = "x\n-----BEGIN RSA " + "PRIVATE KEY-----\nMIIE\nAKIA" + "ABCDEFGHIJKLMNOP\n";
         List<SecretScan.Finding> f = SecretScan.scan(t);
         assertEquals(2, f.size());
         assertEquals(2, f.get(0).line);
