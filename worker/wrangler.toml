@@ -12,3 +12,9 @@ workers_dev = true
 # Do not keep request logs that could contain GitHub paths.
 [observability]
 enabled = false
+
+# Push (optional): create a KV namespace (npx wrangler kv namespace create PUSH), paste its id and uncomment.
+# Secrets: npx wrangler secret put WEBHOOK_SECRET   (and FCM_SERVICE_ACCOUNT with the service account JSON for FCM)
+# [[kv_namespaces]]
+# binding = "PUSH"
+# id = "PASTE_NAMESPACE_ID"
