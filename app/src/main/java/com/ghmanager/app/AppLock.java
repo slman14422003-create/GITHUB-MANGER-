@@ -55,6 +55,11 @@ public final class AppLock {
         locked = false;
     }
 
+    /** Marks the app as locked right away; used by tests and when the lock is turned on. */
+    static void lockNow() {
+        locked = true;
+    }
+
     static boolean isLocked() {
         return locked;
     }

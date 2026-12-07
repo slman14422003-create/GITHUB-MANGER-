@@ -107,6 +107,7 @@ public class ReposActivity extends AppCompatActivity {
         setContentView(R.layout.activity_repos);
         buildSelectBar();
         BottomNav.attach(this, BottomNav.REPOS);
+        getWindow().getDecorView().post(() -> Changelog.maybeShow(this));
         api = new GitHubApi(this);
         status = findViewById(R.id.status);
         tokenWarn = findViewById(R.id.tokenWarn);

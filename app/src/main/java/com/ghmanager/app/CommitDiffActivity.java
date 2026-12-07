@@ -439,6 +439,7 @@ public class CommitDiffActivity extends BaseRepoActivity {
         header.addView(counts);
 
         ImageView arrow = new ImageView(this);
+        arrow.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         arrow.setImageResource(R.drawable.ic_chevron);
         arrow.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.color(this, R.color.text_hint)));
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20));
@@ -532,9 +533,13 @@ public class CommitDiffActivity extends BaseRepoActivity {
     private void fileMenu(final JSONObject f) {
         final String name = f.optString("filename");
         String[] items = {getString(R.string.copy_path), getString(R.string.df_history),
-                getString(R.string.open_in_github)};
+                getString(R.string.open_in_github), getString(R.string.x_split_diff)};
         choose(name, items, (d, which) -> {
-            if (which == 0) {
+            if (which == 3) {
+                SplitDiffActivity.pendingPatch = f.optString("patch");
+                SplitDiffActivity.pendingName = name;
+                startActivity(repoIntent(SplitDiffActivity.class));
+            } else if (which == 0) {
                 copy("path", name);
             } else if (which == 1) {
                 Intent i = repoIntent(CommitsActivity.class);

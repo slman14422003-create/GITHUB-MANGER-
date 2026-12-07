@@ -34,9 +34,51 @@ public class BuildWidgetProvider extends AppWidgetProvider {
         return "wdgx_" + id;
     }
 
+    static final Class<?>[] PROVIDERS = {BuildWidgetProvider.class, RepoWidgetProvider.class, IssuesWidgetProvider.class,
+            ReleaseWidgetProvider.class, RunWidgetProvider.class};
+
+    static String kindOf(String providerClass) {
+        if (providerClass == null) return "workflow";
+        if (providerClass.endsWith(".RepoWidgetProvider")) return "repo";
+        if (providerClass.endsWith(".IssuesWidgetProvider")) return "issues";
+        if (providerClass.endsWith(".ReleaseWidgetProvider")) return "release";
+        if (providerClass.endsWith(".RunWidgetProvider")) return "latestrun";
+        return "workflow";
+    }
+
     static int[] ids(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
-        return m.getAppWidgetIds(new ComponentName(c, BuildWidgetProvider.class));
+        int[] all = new int[0];
+        for (Class<?> p : PROVIDERS) {
+            int[] part = m.getAppWidgetIds(new ComponentName(c, p));
+            int[] merged = new int[all.length + part.length];
+            System.arraycopy(all, 0, merged, 0, all.length);
+            System.arraycopy(part, 0, merged, all.length, part.length);
+            all = merged;
+        }
+        return all;
+    }
+
+    static void saveConfig(Context c, int id, String kind, String owner, String repo, long wid, String name) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("kind", kind);
+            o.put("owner", owner);
+            o.put("repo", repo);
+            o.put("id", wid);
+            o.put("name", name);
+            sp(c).edit().putString(cfgKey(id), o.toString()).remove(cacheKey(id)).remove(flagKey(id)).apply();
+        } catch (Exception ignored) {
+        }
+    }
+
+    static void clearData(Context c) {
+        SharedPreferences p = sp(c);
+        SharedPreferences.Editor e = p.edit();
+        for (String k : p.getAll().keySet()) {
+            if (k.startsWith("wdg_") || k.startsWith("wdgc_") || k.startsWith("wdgx_")) e.remove(k);
+        }
+        e.apply();
     }
 
     static JSONObject config(Context c, int id) {
@@ -50,15 +92,7 @@ public class BuildWidgetProvider extends AppWidgetProvider {
     }
 
     static void saveConfig(Context c, int id, PinnedWorkflows.Item it) {
-        try {
-            JSONObject o = new JSONObject();
-            o.put("owner", it.owner);
-            o.put("repo", it.repo);
-            o.put("id", it.id);
-            o.put("name", it.name);
-            sp(c).edit().putString(cfgKey(id), o.toString()).remove(cacheKey(id)).remove(flagKey(id)).apply();
-        } catch (Exception ignored) {
-        }
+        saveConfig(c, id, "workflow", it.owner, it.repo, it.id, it.name);
     }
 
     static JSONObject cache(Context c, int id) {
@@ -139,13 +173,16 @@ public class BuildWidgetProvider extends AppWidgetProvider {
             v.setViewVisibility(R.id.wNote, View.VISIBLE);
             v.setOnClickPendingIntent(R.id.wRoot, open(base, id, new Intent(base, LoginActivity.class)));
         } else if (cfg == null) {
-            v.setTextViewText(R.id.wNote, c.getString(R.string.wdg_config_needed));
+            String kd = kindOf(providerClassOf(base, id));
+            v.setTextViewText(R.id.wNote, c.getString("workflow".equals(kd) ? R.string.wdg_config_needed : R.string.wdg_config_repo));
             v.setViewVisibility(R.id.wNote, View.VISIBLE);
             Intent ci = new Intent(base, WidgetConfigActivity.class)
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
             v.setOnClickPendingIntent(R.id.wRoot, open(base, id, ci));
         } else {
-            fillRun(base, c, v, id, cfg);
+            String kind = cfg.optString("kind", "workflow");
+            if ("workflow".equals(kind) || "latestrun".equals(kind)) fillRun(base, c, v, id, cfg);
+            else fillInfo(base, c, v, id, cfg, kind);
         }
         try {
             mgr.updateAppWidget(id, v);
@@ -153,23 +190,100 @@ public class BuildWidgetProvider extends AppWidgetProvider {
         }
     }
 
+    static String providerClassOf(Context c, int id) {
+        try {
+            android.appwidget.AppWidgetProviderInfo i = AppWidgetManager.getInstance(c).getAppWidgetInfo(id);
+            return i == null || i.provider == null ? "" : i.provider.getClassName();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private static Intent home(Context base, JSONObject cfg) {
+        if ("workflow".equals(cfg.optString("kind", "workflow"))) return new Intent(base, PinnedWorkflowsActivity.class);
+        return new Intent(base, RepoHomeActivity.class).putExtra("owner", cfg.optString("owner")).putExtra("repo", cfg.optString("repo"));
+    }
+
+    private static void fillInfo(Context base, Context c, RemoteViews v, int id, JSONObject cfg, String kind) {
+        String owner = cfg.optString("owner");
+        String repo = cfg.optString("repo");
+        v.setTextViewText(R.id.wTitle, owner + "/" + repo);
+        JSONObject d = cache(base, id);
+        if (d == null) {
+            v.setTextViewText(R.id.wNote, c.getString(R.string.wdg_no_data));
+            v.setViewVisibility(R.id.wNote, View.VISIBLE);
+            v.setOnClickPendingIntent(R.id.wRoot, open(base, id, home(base, cfg)));
+            return;
+        }
+        long at = d.optLong("at");
+        int icon = "issues".equals(kind) ? R.drawable.ic_issue : "release".equals(kind) ? R.drawable.ic_tag : R.drawable.ic_repo;
+        v.setViewVisibility(R.id.wIcon, View.VISIBLE);
+        v.setImageViewResource(R.id.wIcon, icon);
+        v.setInt(R.id.wIcon, "setColorFilter", 0xFF6AA6FF);
+        String status;
+        String meta;
+        Intent target;
+        if ("issues".equals(kind)) {
+            status = c.getString(R.string.wdg_issues_n, String.valueOf(d.optInt("issues")));
+            meta = c.getString(R.string.wdg_issues_meta);
+            target = new Intent(base, IssuesActivity.class).putExtra("owner", owner).putExtra("repo", repo);
+        } else if ("release".equals(kind)) {
+            if (!d.optBoolean("has")) {
+                status = c.getString(R.string.wdg_no_release);
+                meta = "";
+                target = home(base, cfg);
+            } else {
+                status = d.optString("tag");
+                String nm = d.optString("name");
+                long pub = d.optLong("published");
+                meta = c.getString(R.string.wdg_release_meta, nm.isEmpty() ? status : nm, pub > 0 ? Fmt.agoMs(pub) : "");
+                target = d.optLong("releaseId") > 0
+                        ? new Intent(base, ReleaseDetailActivity.class).putExtra("owner", owner).putExtra("repo", repo).putExtra("releaseId", d.optLong("releaseId"))
+                        : home(base, cfg);
+            }
+        } else {
+            status = "★ " + d.optInt("stars");
+            long pushed = d.optLong("pushed");
+            meta = c.getString(R.string.wdg_repo_meta, String.valueOf(d.optInt("forks")), pushed > 0 ? Fmt.agoMs(pushed) : "");
+            target = home(base, cfg);
+        }
+        v.setViewVisibility(R.id.wStatus, View.VISIBLE);
+        v.setTextViewText(R.id.wStatus, status);
+        v.setTextColor(R.id.wStatus, 0xFF6AA6FF);
+        if (!meta.isEmpty()) {
+            v.setTextViewText(R.id.wMeta, meta);
+            v.setViewVisibility(R.id.wMeta, View.VISIBLE);
+        }
+        String flag = flag(base, id);
+        String note = null;
+        if ("expired".equals(flag)) note = c.getString(R.string.wdg_expired);
+        else if ("offline".equals(flag)) note = c.getString(R.string.wdg_offline, Fmt.agoMs(at));
+        else if (at > 0) note = c.getString(R.string.wdg_updated, Fmt.agoMs(at));
+        if (note != null) {
+            v.setTextViewText(R.id.wNote, note);
+            v.setViewVisibility(R.id.wNote, View.VISIBLE);
+        }
+        if ("expired".equals(flag)) target = new Intent(base, LoginActivity.class).putExtra("reauth", true);
+        v.setOnClickPendingIntent(R.id.wRoot, open(base, id, target));
+    }
+
     private static void fillRun(Context base, Context c, RemoteViews v, int id, JSONObject cfg) {
         String owner = cfg.optString("owner");
         String repo = cfg.optString("repo");
-        v.setTextViewText(R.id.wTitle, cfg.optString("name"));
+        v.setTextViewText(R.id.wTitle, "latestrun".equals(cfg.optString("kind")) ? owner + "/" + repo : cfg.optString("name"));
         JSONObject d = cache(base, id);
         String flag = flag(base, id);
         if (d == null) {
             v.setTextViewText(R.id.wNote, c.getString(R.string.wdg_no_data));
             v.setViewVisibility(R.id.wNote, View.VISIBLE);
-            v.setOnClickPendingIntent(R.id.wRoot, open(base, id, new Intent(base, PinnedWorkflowsActivity.class)));
+            v.setOnClickPendingIntent(R.id.wRoot, open(base, id, home(base, cfg)));
             return;
         }
         long at = d.optLong("at");
         if (!d.optBoolean("has")) {
             v.setTextViewText(R.id.wNote, c.getString(R.string.pw_no_runs));
             v.setViewVisibility(R.id.wNote, View.VISIBLE);
-            v.setOnClickPendingIntent(R.id.wRoot, open(base, id, new Intent(base, PinnedWorkflowsActivity.class)));
+            v.setOnClickPendingIntent(R.id.wRoot, open(base, id, home(base, cfg)));
             return;
         }
         String s = d.optString("status");
@@ -224,6 +338,7 @@ public class BuildWidgetProvider extends AppWidgetProvider {
         if (c == null) return;
         try {
             WidgetRefreshJob.cancelAll(c);
+            clearData(c);
             renderAll(c);
         } catch (Exception ignored) {
         }
@@ -258,6 +373,6 @@ public class BuildWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onDisabled(Context c) {
-        WidgetRefreshJob.cancelAll(c);
+        if (ids(c).length == 0) WidgetRefreshJob.cancelAll(c);
     }
 }

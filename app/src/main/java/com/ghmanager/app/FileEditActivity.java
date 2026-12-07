@@ -208,6 +208,14 @@ public class FileEditActivity extends AppCompatActivity {
             Toast.makeText(this, R.string.fm_read_only, Toast.LENGTH_SHORT).show();
             return;
         }
+        SecretGuard.check(this, file.getName(), editor.getText().toString(), this::doSave);
+    }
+
+    private void doSave() {
+        if (!editable) {
+            Toast.makeText(this, R.string.fm_read_only, Toast.LENGTH_SHORT).show();
+            return;
+        }
         final byte[] data = editor.getText().toString().getBytes(StandardCharsets.UTF_8);
         loadingBar.setVisibility(View.VISIBLE);
         io.execute(() -> {

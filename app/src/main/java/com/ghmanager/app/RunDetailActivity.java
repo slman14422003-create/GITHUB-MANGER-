@@ -440,57 +440,87 @@ public class RunDetailActivity extends BaseRepoActivity {
     private void jobMenu(final JSONObject job) {
         final long jobId = job.optLong("id");
         final boolean done = "completed".equals(job.optString("status"));
-        final boolean write = canWrite;
-        String[] items = write
-                ? new String[]{getString(R.string.view_log), getString(R.string.rerun_job), getString(R.string.open_in_github)}
-                : new String[]{getString(R.string.view_log), getString(R.string.open_in_github)};
-        choose(job.optString("name"), items, (d, picked) -> {
-            final int which = !write && picked == 1 ? 2 : picked;
-            if (which == 0) {
-                openLog(job, 0);
-            } else if (which == 1) {
-                if (!requireWrite()) return;
-                if (!done) {
-                    toast(R.string.job_not_finished);
-                    return;
-                }
-                bg(() -> {
-                    api.rerunJob(owner, repo, jobId);
-                    post(() -> {
-                        toast(R.string.done_ok);
-                        ui.postDelayed(() -> load(true), 1500);
-                    });
-                });
-            } else {
-                openUrl(Fmt.s(job, "html_url"));
-            }
+        final java.util.List<String> labels = new java.util.ArrayList<>();
+        final java.util.List<Runnable> acts = new java.util.ArrayList<>();
+        labels.add(getString(R.string.view_log));
+        acts.add(() -> openLog(job, 0));
+        if (canWrite) {
+            labels.add(getString(R.string.rerun_job));
+            acts.add(() -> rerunJob(jobId, done, false));
+            labels.add(getString(R.string.x_rerun_job_debug));
+            acts.add(() -> rerunJob(jobId, done, true));
+        }
+        labels.add(getString(R.string.open_in_github));
+        acts.add(() -> openUrl(Fmt.s(job, "html_url")));
+        choose(job.optString("name"), labels.toArray(new String[0]), (d, which) -> acts.get(which).run());
+    }
+
+    private void rerunJob(final long jobId, boolean done, final boolean debug) {
+        if (!requireWrite()) return;
+        if (!done) {
+            toast(R.string.job_not_finished);
+            return;
+        }
+        bg(() -> {
+            if (debug) api.feat().rerunJobDebug(owner, repo, jobId);
+            else api.rerunJob(owner, repo, jobId);
+            post(() -> {
+                toast(R.string.done_ok);
+                ui.postDelayed(() -> load(true), 1500);
+            });
+        });
+    }
+
+    private void rerunRunDebug(final boolean failedOnly) {
+        if (!requireWrite()) return;
+        bg(() -> {
+            api.feat().rerunRunDebug(owner, repo, runId, failedOnly);
+            post(() -> {
+                toast(R.string.done_ok);
+                ui.postDelayed(() -> load(true), 1500);
+            });
         });
     }
 
     private void moreMenu() {
         final boolean active = run != null && Status.isActive(run.optString("status"));
-        String[] items = canWrite
-                ? new String[]{getString(R.string.download_all_logs), getString(R.string.copy_link),
-                        getString(active ? R.string.force_cancel : R.string.delete_run)}
-                : new String[]{getString(R.string.download_all_logs), getString(R.string.copy_link)};
-        choose(getString(R.string.more), items, (d, which) -> {
-            if (which == 0) {
-                saveAs("run-" + runId + "-logs.zip", () -> api.openDownload(api.runLogsPath(owner, repo, runId),
-                        "application/vnd.github+json"));
-            } else if (which == 1) {
-                if (run != null) copy("run", Fmt.s(run, "html_url"));
-            } else if (!requireWrite()) {
-                return;
-            } else if (active) {
-                confirm(getString(R.string.force_cancel), getString(R.string.force_cancel_msg), R.string.confirm_ok,
-                        () -> doRunAction("force"));
-            } else {
-                confirm(getString(R.string.delete_run), getString(R.string.delete_run_msg), R.string.delete, () ->
-                        bg(() -> {
-                            api.deleteRun(owner, repo, runId);
-                            post(this::finish);
-                        }));
-            }
+        final java.util.List<String> labels = new java.util.ArrayList<>();
+        final java.util.List<Runnable> acts = new java.util.ArrayList<>();
+        labels.add(getString(R.string.x_run_insights));
+        acts.add(() -> {
+            Intent i = repoIntent(RunInsightsActivity.class);
+            i.putExtra("runId", runId);
+            startActivity(i);
         });
+        labels.add(getString(R.string.download_all_logs));
+        acts.add(() -> saveAs("run-" + runId + "-logs.zip", () -> api.openDownload(api.runLogsPath(owner, repo, runId),
+                "application/vnd.github+json")));
+        labels.add(getString(R.string.copy_link));
+        acts.add(() -> {
+            if (run != null) copy("run", Fmt.s(run, "html_url"));
+        });
+        if (canWrite) {
+            if (!active) {
+                labels.add(getString(R.string.x_rerun_debug));
+                acts.add(() -> rerunRunDebug(false));
+                labels.add(getString(R.string.x_rerun_failed_debug));
+                acts.add(() -> rerunRunDebug(true));
+            }
+            labels.add(getString(active ? R.string.force_cancel : R.string.delete_run));
+            acts.add(() -> {
+                if (!requireWrite()) return;
+                if (active) {
+                    confirm(getString(R.string.force_cancel), getString(R.string.force_cancel_msg), R.string.confirm_ok,
+                            () -> doRunAction("force"));
+                } else {
+                    confirm(getString(R.string.delete_run), getString(R.string.delete_run_msg), R.string.delete, () ->
+                            bg(() -> {
+                                api.deleteRun(owner, repo, runId);
+                                post(this::finish);
+                            }));
+                }
+            });
+        }
+        choose(getString(R.string.more), labels.toArray(new String[0]), (d, which) -> acts.get(which).run());
     }
 }

@@ -26,8 +26,30 @@ public final class Perms {
 
     // ------------------------------------------------------------------ storage
 
+    /** True when the build declares the all-files permission (optional build flavour). */
+    public static boolean allFilesDeclared(Context c) {
+        try {
+            android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(),
+                    PackageManager.GET_PERMISSIONS);
+            if (pi.requestedPermissions == null) return false;
+            for (String p : pi.requestedPermissions) {
+                if ("android.permission.MANAGE_EXTERNAL_STORAGE".equals(p)) return true;
+            }
+        } catch (Exception ignored) {
+            return false;
+        }
+        return false;
+    }
+
+    /** All-files access is used only when the user turned the switch on and the system granted it. */
     public static boolean hasAllFiles(Context c) {
+        if (!Store.allFilesMode(c)) return false;
+        return systemAllFiles(c);
+    }
+
+    private static boolean systemAllFiles(Context c) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (!allFilesDeclared(c)) return false;
             return Environment.isExternalStorageManager();
         }
         return ContextCompat.checkSelfPermission(c, Manifest.permission.READ_EXTERNAL_STORAGE)
@@ -36,8 +58,28 @@ public final class Perms {
                 == PackageManager.PERMISSION_GRANTED;
     }
 
-    /** Opens the right system screen (or dialog) to grant file access. */
-    public static void requestAllFiles(Activity a) {
+    /**
+     * Entry point for "give the app file access": offers the folder picker (recommended) and, only
+     * when this build supports it, the optional all-files mode.
+     */
+    public static void requestAllFiles(final Activity a) {
+        Dlg d = new Dlg(a);
+        d.setTitle(R.string.saf_choose_title);
+        d.setMessage(allFilesDeclared(a) ? R.string.saf_choose_msg_full : R.string.saf_choose_msg);
+        d.setPositiveButton(R.string.saf_pick_folder, (x, w) ->
+                a.startActivity(new Intent(a, SafBrowserActivity.class).putExtra("pick", true)));
+        if (allFilesDeclared(a)) {
+            d.setNeutralButton(R.string.saf_enable_all, (x, w) -> {
+                Store.setAllFilesMode(a, true);
+                openAllFilesScreen(a);
+            });
+        }
+        d.setNegativeButton(R.string.cancel, null);
+        d.show();
+    }
+
+    /** Opens the right system screen (or dialog) to grant all-files access. */
+    public static void openAllFilesScreen(Activity a) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             try {
                 Intent i = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
@@ -110,7 +152,22 @@ public final class Perms {
      * Installs an APK file. When the "install unknown apps" permission is missing, explains why and
      * sends the user to the exact system screen instead of silently failing.
      */
-    public static void installApk(final Activity a, final File apk) {
+    /** Hands an APK to another app (installer, file manager) without needing the install permission. */
+    public static void shareApk(final Activity a, final File apk) {
+        try {
+            Uri uri = FileProvider.getUriForFile(a, a.getPackageName() + ".files", apk);
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("application/vnd.android.package-archive");
+            i.putExtra(Intent.EXTRA_STREAM, uri);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            a.startActivity(Intent.createChooser(i, a.getString(R.string.apk_share_title)));
+        } catch (Exception e) {
+            android.widget.Toast.makeText(a, R.string.install_failed, android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** The only place that installs an APK itself: the in-app updater. */
+    public static void installUpdate(final Activity a, final File apk) {
         if (!canInstall(a)) {
             new Dlg(a)
                     .setTitle(R.string.perm_install_title)

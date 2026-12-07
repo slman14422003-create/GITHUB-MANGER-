@@ -119,6 +119,10 @@ public class Store {
      * which include the mirror settings so the user can sign in again where GitHub is blocked).
      */
     public static void clear(Context c) {
+        try {
+            if (PushClient.on(c)) PushClient.stop(c);
+        } catch (Exception ignored) {
+        }
         SharedPreferences p = sp(c);
         SharedPreferences.Editor e = p.edit();
         for (String k : p.getAll().keySet()) {
@@ -136,7 +140,11 @@ public class Store {
         PendingReviews.clearAll(c);
         CommitQueue.clearAll(c);
         CommitQueueJob.cancel(c);
+        SyncQueue.clearAll(c);
+        OfflineHttp.clearAll(c);
+        TextDrafts.clearAll(c);
         BuildWidgetProvider.onSignedOut(c);
+        Shortcuts.clear(c);
         try {
             KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
             ks.load(null);
@@ -199,6 +207,38 @@ public class Store {
 
     public static void setSkippedVersion(Context c, String tag) {
         sp(c).edit().putString("upd_skip", tag == null ? "" : tag).apply();
+    }
+
+    /** Version code whose "what's new" sheet the user has already seen (0 when never shown). */
+    public static long whatsNewSeen(Context c) {
+        return sp(c).getLong("whatsnew_seen", 0L);
+    }
+
+    public static void setWhatsNewSeen(Context c, long code) {
+        sp(c).edit().putLong("whatsnew_seen", code).apply();
+    }
+
+    // ------------------------------------------------------------------ file access
+
+    /** True only when the user switched on the optional "all files" mode. Off by default. */
+    public static boolean allFilesMode(Context c) {
+        return sp(c).getBoolean("all_files_mode", false);
+    }
+
+    public static void setAllFilesMode(Context c, boolean on) {
+        sp(c).edit().putBoolean("all_files_mode", on).apply();
+    }
+
+    public static java.util.Set<String> safTrees(Context c) {
+        String raw = sp(c).getString("saf_trees", "");
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        if (raw == null || raw.isEmpty()) return out;
+        for (String part : raw.split("\n")) if (!part.isEmpty()) out.add(part);
+        return out;
+    }
+
+    public static void setSafTrees(Context c, java.util.Collection<String> trees) {
+        sp(c).edit().putString("saf_trees", android.text.TextUtils.join("\n", trees)).apply();
     }
 
     // ------------------------------------------------------------------ app settings

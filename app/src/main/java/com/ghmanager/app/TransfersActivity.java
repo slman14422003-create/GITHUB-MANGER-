@@ -92,6 +92,7 @@ public class TransfersActivity extends BaseRepoActivity {
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
         ImageView ic = new ImageView(this);
+        ic.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         ic.setImageResource(R.drawable.ic_download);
         ic.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.color(this, R.color.accent_text)));
         head.addView(ic, new LinearLayout.LayoutParams(Ui.dp(this, 26), Ui.dp(this, 26)));
@@ -337,6 +338,7 @@ public class TransfersActivity extends BaseRepoActivity {
             icon = R.drawable.ic_cancel;
         }
         ImageView iv = new ImageView(this);
+        iv.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         iv.setImageResource(icon);
         iv.setImageTintList(android.content.res.ColorStateList.valueOf(color));
         GradientDrawable g = new GradientDrawable();

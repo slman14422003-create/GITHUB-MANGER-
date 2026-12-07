@@ -19,6 +19,11 @@ public class NotificationsActivity extends BaseRepoActivity {
     private int page = 1;
     private boolean hasMore = false;
     private int gen = 0;
+    private final List<JSONObject> shownList = new ArrayList<>();
+    private String reasonFilter = "";
+    private String repoFilter = "";
+    private static final String[] REASONS = {"assign", "author", "comment", "ci_activity", "invitation", "manual", "mention",
+            "review_requested", "security_alert", "state_change", "subscribed", "team_mention"};
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -29,14 +34,20 @@ public class NotificationsActivity extends BaseRepoActivity {
         btnRefresh.setOnClickListener(v -> load(true));
         action(btnA1, R.drawable.ic_check_circle, R.string.nt_mark_all, v -> confirm(getString(R.string.nt_mark_all),
                 getString(R.string.nt_mark_all_msg), R.string.nt_mark_all_go, this::markAll));
+        action(btnA2, R.drawable.ic_filter, R.string.nt_filter, v -> filterMenu());
         listView.setOnItemClickListener((p, v, pos, id) -> {
-            if (pos == all.size()) {
+            if (pos == shownList.size()) {
                 page++;
                 load(false);
                 return;
             }
-            if (pos < 0 || pos > all.size()) return;
-            openItem(all.get(pos));
+            if (pos < 0 || pos > shownList.size()) return;
+            openItem(shownList.get(pos));
+        });
+        listView.setOnItemLongClickListener((p, v, pos, id) -> {
+            if (pos < 0 || pos >= shownList.size()) return false;
+            itemMenu(shownList.get(pos));
+            return true;
         });
         buildChips();
         load(true);
@@ -94,7 +105,12 @@ public class NotificationsActivity extends BaseRepoActivity {
 
     private void render() {
         List<Row> rows = new ArrayList<>();
+        shownList.clear();
         for (JSONObject o : all) {
+            if (!reasonFilter.isEmpty() && !reasonFilter.equals(o.optString("reason"))) continue;
+            JSONObject rp = o.optJSONObject("repository");
+            if (!repoFilter.isEmpty() && (rp == null || !repoFilter.equals(rp.optString("full_name")))) continue;
+            shownList.add(o);
             JSONObject subject = o.optJSONObject("subject");
             JSONObject repoObj = o.optJSONObject("repository");
             String type = subject == null ? "" : subject.optString("type");
@@ -112,7 +128,75 @@ public class NotificationsActivity extends BaseRepoActivity {
         }
         if (hasMore) rows.add(new Row(R.drawable.ic_refresh, false, getString(R.string.load_more), null, false, false));
         adapter.setRows(rows);
-        showEmpty(all.isEmpty(), R.string.nt_none);
+        showEmpty(shownList.isEmpty(), R.string.nt_none);
+        String active = reasonFilter.isEmpty() && repoFilter.isEmpty() ? getString(R.string.nt_sub)
+                : getString(R.string.nt_active_filter, (reasonFilter.isEmpty() ? "" : reasonLabel(reasonFilter) + " ") + repoFilter);
+        setSubtitle(active);
+    }
+
+    private String reasonLabel(String r) {
+        int res = getResources().getIdentifier("nt_r_" + r, "string", getPackageName());
+        return res == 0 ? r.replace('_', ' ') : getString(res);
+    }
+
+    private void filterMenu() {
+        String[] opts = {getString(R.string.nt_f_reason), getString(R.string.nt_f_repo), getString(R.string.nt_f_clear)};
+        choose(getString(R.string.nt_filter), opts, (d, w) -> {
+            if (w == 0) {
+                final String[] labels = new String[REASONS.length + 1];
+                labels[0] = getString(R.string.nt_f_any);
+                for (int i = 0; i < REASONS.length; i++) labels[i + 1] = reasonLabel(REASONS[i]);
+                choose(getString(R.string.nt_f_reason), labels, (d2, i) -> {
+                    reasonFilter = i == 0 ? "" : REASONS[i - 1];
+                    render();
+                });
+            } else if (w == 1) {
+                final List<String> repos = new ArrayList<>();
+                for (JSONObject o : all) {
+                    JSONObject rp = o.optJSONObject("repository");
+                    String f = rp == null ? "" : rp.optString("full_name");
+                    if (!f.isEmpty() && !repos.contains(f)) repos.add(f);
+                }
+                repos.add(0, getString(R.string.nt_f_any));
+                choose(getString(R.string.nt_f_repo), repos.toArray(new String[0]), (d2, i) -> {
+                    repoFilter = i == 0 ? "" : repos.get(i);
+                    render();
+                });
+            } else {
+                reasonFilter = "";
+                repoFilter = "";
+                render();
+            }
+        });
+    }
+
+    private void itemMenu(final JSONObject o) {
+        final String id = o.optString("id");
+        JSONObject rp = o.optJSONObject("repository");
+        final String full = rp == null ? "" : rp.optString("full_name");
+        final int cut = full.indexOf('/');
+        String[] opts = {getString(R.string.nt_open), getString(R.string.nt_mark_one), getString(R.string.nt_mute),
+                getString(R.string.nt_unmute), getString(R.string.nt_mark_repo)};
+        choose(o.optJSONObject("subject") == null ? full : o.optJSONObject("subject").optString("title"), opts, (d, w) -> {
+            if (w == 0) openItem(o);
+            else if (w == 1) bg(() -> {
+                api.markNotificationRead(id);
+                post(() -> load(true));
+            });
+            else if (w == 2 || w == 3) {
+                final boolean mute = w == 2;
+                bg(() -> {
+                    api.ext().muteThread(id, mute);
+                    post(() -> toast(mute ? R.string.nt_muted : R.string.nt_unmuted));
+                });
+            } else if (cut > 0) bg(() -> {
+                api.ext().markRepoRead(full.substring(0, cut), full.substring(cut + 1));
+                post(() -> {
+                    toast(R.string.nt_repo_marked);
+                    load(true);
+                });
+            });
+        });
     }
 
     private void openItem(final JSONObject o) {
@@ -132,28 +216,13 @@ public class NotificationsActivity extends BaseRepoActivity {
         }
         JSONObject subject = o.optJSONObject("subject");
         JSONObject repoObj = o.optJSONObject("repository");
-        if (repoObj == null) return;
-        String full = repoObj.optString("full_name");
-        String url = subject == null ? "" : subject.optString("url");
-        String type = subject == null ? "" : subject.optString("type");
-        int slash = full.indexOf('/');
-        long number = 0;
-        int cut = url.lastIndexOf('/');
-        if (cut >= 0) {
-            try {
-                number = Long.parseLong(url.substring(cut + 1));
-            } catch (NumberFormatException ignored) {
-            }
+        Intent target = subject == null ? null : DeepLinks.forApiUrl(this, subject.optString("url"));
+        if (target == null && repoObj != null) target = DeepLinks.forUrl(this, repoObj.optString("html_url"));
+        if (target != null) {
+            startActivity(target);
+            return;
         }
-        if (slash > 0 && number > 0 && ("Issue".equals(type) || "PullRequest".equals(type))) {
-            Intent i = new Intent(this, IssueDetailActivity.class);
-            i.putExtra("owner", full.substring(0, slash));
-            i.putExtra("repo", full.substring(slash + 1));
-            i.putExtra("number", number);
-            startActivity(i);
-        } else {
-            openUrl(repoObj.optString("html_url"));
-        }
+        if (repoObj != null) openUrl(repoObj.optString("html_url"));
     }
 
     private void markAll() {

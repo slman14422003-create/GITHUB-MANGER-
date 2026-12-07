@@ -147,7 +147,36 @@ final class ApiCore {
         }
     }
 
+    Context context() {
+        return ctx != null ? ctx : App.context();
+    }
+
     String request(String method, String path, JSONObject body) throws IOException, ApiException {
+        final Context lc = context();
+        if (lc == null) return requestChecked(method, path, body);
+        final String acc = auth.accId();
+        final boolean cache = OfflineHttp.cacheable(method, path, body);
+        try {
+            String r = requestChecked(method, path, body);
+            if (cache) OfflineHttp.put(lc, acc, method, path, body, r);
+            return r;
+        } catch (IOException e) {
+            if (!OfflineHttp.isOffline(e)) throw e;
+            if (cache) {
+                OfflineHttp.Hit h = OfflineHttp.get(lc, acc, method, path, body);
+                if (h != null) {
+                    OfflineHttp.served(h.at);
+                    return h.body;
+                }
+            }
+            if (!SyncQueue.replaying() && SyncQueue.queueable(method, path)) {
+                if (SyncQueue.offer(lc, acc, method, path, body) != null) return "{}";
+            }
+            throw e;
+        }
+    }
+
+    private String requestChecked(String method, String path, JSONObject body) throws IOException, ApiException {
         if (RepoAccess.writeBlocked(method, path)) throw new ApiException(403, RepoAccess.message(ctx));
         final String cat = Verify.category(method, path, body);
         if (cat == null) return send(method, path, body);

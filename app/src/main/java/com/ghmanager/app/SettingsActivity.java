@@ -78,13 +78,16 @@ public class SettingsActivity extends BaseRepoActivity {
         ask.onChange((b, on) -> Store.setAskSaveLocation(this, on));
         content.addView(ask.view);
         addRow(new Row(R.drawable.ic_folder, true, getString(R.string.dl_open_folder),
-                        TransferTasks.rootDir().getAbsolutePath(), false, true),
+                        TransferPaths.rootDir().getAbsolutePath(), false, true),
                 v -> {
-                    java.io.File d = TransferTasks.rootDir();
+                    java.io.File d = TransferPaths.rootDir();
                     //noinspection ResultOfMethodCallIgnored
                     if (!d.exists() && Perms.hasAllFiles(this)) d.mkdirs();
                     startActivity(new Intent(this, FileManagerActivity.class).putExtra("path", d.getAbsolutePath()));
                 });
+
+        addRow(new Row(R.drawable.ic_folder, true, getString(R.string.saf_title), getString(R.string.saf_subtitle),
+                false, true), v -> startActivity(new Intent(this, SafBrowserActivity.class)));
 
         final Ui.Toggle wifi = Ui.toggle(this, content, R.string.st_wifi_only, R.string.st_wifi_only_sub,
                 Store.wifiOnly(this));
@@ -97,6 +100,10 @@ public class SettingsActivity extends BaseRepoActivity {
         content.addView(Ui.sectionTitle(this, getString(R.string.app_tools)));
         addRow(new Row(R.drawable.ic_info, true, getString(R.string.nt_title), getString(R.string.nt_sub_row), false, true),
                 v -> startActivity(new Intent(this, NotificationsActivity.class)));
+        addRow(new Row(R.drawable.ic_user, true, getString(R.string.x_account_security), null, false, true),
+                v -> startActivity(new Intent(this, AccountSecurityActivity.class)));
+        addRow(new Row(R.drawable.ic_code, true, getString(R.string.x_gists), null, false, true),
+                v -> startActivity(new Intent(this, GistsActivity.class)));
         addRow(new Row(R.drawable.ic_folder, true, getString(R.string.fm_title), null, false, true),
                 v -> startActivity(new Intent(this, FileManagerActivity.class)));
         addRow(new Row(R.drawable.ic_shield, true, getString(R.string.perm_title), null, false, true),
@@ -171,6 +178,15 @@ public class SettingsActivity extends BaseRepoActivity {
         }
         addRow(new Row(R.drawable.ic_history, true, getString(R.string.audit_title), getString(R.string.audit_row_sub),
                 false, true), v -> startActivity(new Intent(this, AuditLogActivity.class)));
+        addRow(new Row(R.drawable.ic_refresh, true, getString(R.string.ofl_title), getString(R.string.ofl_title_sub), false, true),
+                v -> startActivity(new Intent(this, SyncQueueActivity.class)));
+        addRow(new Row(R.drawable.ic_bell, true, getString(R.string.pu_row), getString(R.string.pu_row_sub), false, true),
+                v -> startActivity(new Intent(this, PushSettingsActivity.class)));
+        addRow(new Row(R.drawable.ic_upload, true, getString(R.string.bk_title), getString(R.string.bk_note), false, true),
+                v -> startActivity(new Intent(this, BackupActivity.class)));
+        addRow(new Row(R.drawable.ic_open, true, getString(R.string.dl_default_row), getString(R.string.dl_default_sub), false, true),
+                v -> openDefaultLinks());
+
         final int[] secs = {0, 30, 120, 300};
         final String[] names = {getString(R.string.lock_now), getString(R.string.lock_30s),
                 getString(R.string.lock_2m), getString(R.string.lock_5m)};
@@ -237,6 +253,8 @@ public class SettingsActivity extends BaseRepoActivity {
         content.addView(Ui.sectionTitle(this, getString(R.string.set_about)));
         addRow(new Row(R.drawable.ic_info, true, getString(R.string.app_name),
                 getString(R.string.set_version, Updater.installedName(this), Updater.installedCode(this)), false, false), null);
+        addRow(new Row(R.drawable.ic_sparkles, true, getString(R.string.whatsnew_row), getString(R.string.whatsnew_row_sub), false, true),
+                v -> startActivity(new Intent(this, ChangelogActivity.class)));
         final String slug = Store.getUpdateRepo(this);
         addRow(new Row(R.drawable.ic_repo, true, getString(R.string.set_source_code), slug, false, true),
                 v -> openUrl("https://github.com/" + slug));
@@ -265,5 +283,22 @@ public class SettingsActivity extends BaseRepoActivity {
             Store.setTheme(this, which);
             Themes.refresh(this);
         });
+    }
+
+    private void openDefaultLinks() {
+        android.net.Uri pkg = android.net.Uri.parse("package:" + getPackageName());
+        Intent i = android.os.Build.VERSION.SDK_INT >= 31
+                ? new Intent(android.provider.Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, pkg)
+                : new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg);
+        try {
+            startActivity(i);
+            toast(R.string.dl_default_note);
+        } catch (Exception e) {
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg));
+            } catch (Exception e2) {
+                toast(R.string.dl_default_fail);
+            }
+        }
     }
 }

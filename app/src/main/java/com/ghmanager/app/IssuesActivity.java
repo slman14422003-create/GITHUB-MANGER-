@@ -47,6 +47,12 @@ public class IssuesActivity extends BaseRepoActivity {
             startActivity(i);
         });
         buildChips();
+        if (getIntent().getBooleanExtra("new", false)) {
+            getIntent().removeExtra("new");
+            ui.post(() -> {
+                if (!isFinishing() && canWrite) newIssueDialog();
+            });
+        }
     }
 
     @Override
@@ -168,9 +174,46 @@ public class IssuesActivity extends BaseRepoActivity {
 
     private void newIssueDialog() {
         if (!requireWrite()) return;
+        showProgress(getString(R.string.working));
+        bg(() -> {
+            final List<IssueTemplates.Template> found = new ArrayList<>();
+            try {
+                JSONArray dir = api.listContents(owner, repo, ".github/ISSUE_TEMPLATE", branch);
+                for (int i = 0; i < dir.length() && found.size() < 12; i++) {
+                    JSONObject f = dir.optJSONObject(i);
+                    if (f == null || !"file".equals(f.optString("type"))) continue;
+                    String n = f.optString("name");
+                    String low = n.toLowerCase(java.util.Locale.ROOT);
+                    boolean yml = low.endsWith(".yml") || low.endsWith(".yaml");
+                    if (!yml && !low.endsWith(".md")) continue;
+                    if (low.equals("config.yml") || low.equals("config.yaml")) continue;
+                    byte[] data = api.getFileBytes(owner, repo, ".github/ISSUE_TEMPLATE/" + n, branch, 200 * 1024);
+                    String txt = new String(data, java.nio.charset.StandardCharsets.UTF_8);
+                    found.add(yml ? IssueTemplates.fromForm(n, txt) : IssueTemplates.fromMarkdown(n, txt));
+                }
+            } catch (Exception ignored) {
+            }
+            post(() -> {
+                hideProgress();
+                if (found.isEmpty()) {
+                    issueForm(null);
+                    return;
+                }
+                String[] names = new String[found.size() + 1];
+                names[0] = getString(R.string.x_blank_issue);
+                for (int i = 0; i < found.size(); i++) {
+                    IssueTemplates.Template t = found.get(i);
+                    names[i + 1] = t.name.isEmpty() ? t.file : t.name;
+                }
+                choose(getString(R.string.new_issue), names, (d, which) -> issueForm(which == 0 ? null : found.get(which - 1)));
+            });
+        });
+    }
+
+    private void issueForm(final IssueTemplates.Template tpl) {
         LinearLayout box = Ui.box(this);
-        final EditText title = Ui.edit(this, getString(R.string.issue_title), null);
-        final EditText body = Ui.editMulti(this, getString(R.string.issue_body), null, 4);
+        final EditText title = Ui.edit(this, getString(R.string.issue_title), tpl == null ? null : tpl.title);
+        final EditText body = Ui.editMulti(this, getString(R.string.issue_body), tpl == null ? null : tpl.body, 6);
         box.addView(title);
         box.addView(body);
         new Dlg(this)
@@ -181,7 +224,16 @@ public class IssuesActivity extends BaseRepoActivity {
                     if (t.isEmpty()) { Dlg.stay(d); return; }
                     final String b = body.getText().toString();
                     bg(() -> {
-                        api.createIssue(owner, repo, t, b);
+                        JSONObject created = api.createIssue(owner, repo, t, b);
+                        if (tpl != null && (!tpl.labels.isEmpty() || !tpl.assignees.isEmpty())) {
+                            JSONObject patch = new JSONObject();
+                            if (!tpl.labels.isEmpty()) patch.put("labels", new JSONArray(tpl.labels));
+                            if (!tpl.assignees.isEmpty()) patch.put("assignees", new JSONArray(tpl.assignees));
+                            try {
+                                api.feat().patchIssue(owner, repo, created.optLong("number"), patch);
+                            } catch (Exception ignored) {
+                            }
+                        }
                         post(() -> load(true));
                     });
                 })

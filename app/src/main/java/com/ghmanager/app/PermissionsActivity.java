@@ -41,15 +41,14 @@ public class PermissionsActivity extends AppCompatActivity {
         content.addView(Ui.sectionTitle(this, getString(R.string.perm_section_needed)));
 
         // 1) Files
-        boolean files = Perms.hasAllFiles(this);
+        boolean files = Perms.hasAllFiles(this) || !SafStorage.trees(this).isEmpty();
         Row r1 = new Row(R.drawable.ic_folder, true, getString(R.string.perm_files_title),
                 getString(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ? R.string.perm_files_sub_r : R.string.perm_files_sub),
                 false, !files);
         r1.badge(getString(files ? R.string.perm_granted : R.string.perm_denied),
                 Ui.color(this, files ? R.color.ok : R.color.bad));
         content.addView(Ui.rowView(this, content, r1, v -> {
-            if (Perms.hasAllFiles(this)) Perms.openAppSettings(this);
-            else Perms.requestAllFiles(this);
+            startActivity(new android.content.Intent(this, SafBrowserActivity.class));
         }));
 
         // 2) Install APKs

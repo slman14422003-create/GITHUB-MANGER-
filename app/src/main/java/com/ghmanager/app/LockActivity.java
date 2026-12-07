@@ -1,6 +1,5 @@
 package com.ghmanager.app;
 
-import android.app.Activity;
 import android.app.KeyguardManager;
 import android.content.Intent;
 import android.os.Bundle;
@@ -12,7 +11,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /** Full-screen lock that asks for the phone's screen lock before the app can be used. */
-public class LockActivity extends Activity {
+public class LockActivity extends androidx.appcompat.app.AppCompatActivity {
     private static final int REQ = 77;
     private boolean asking = false;
     /** the user dismissed the system prompt: wait for the Unlock button instead of asking again in a loop */
@@ -30,6 +29,7 @@ public class LockActivity extends Activity {
         root.setPadding(p, p, p, p);
 
         ImageView icon = new ImageView(this);
+        icon.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         icon.setImageResource(R.drawable.ic_lock);
         icon.setColorFilter(Ui.color(this, R.color.accent_text));
         root.addView(icon, new LinearLayout.LayoutParams(Ui.dp(this, 56), Ui.dp(this, 56)));
@@ -69,12 +69,39 @@ public class LockActivity extends Activity {
     }
 
     private void ask() {
+        if (Biometric.available(this)) {
+            asking = true;
+            Biometric.prompt(this, getString(R.string.app_name), getString(R.string.bio_hint), new Biometric.Result() {
+                @Override
+                public void ok() {
+                    asking = false;
+                    AppLock.unlocked();
+                    finish();
+                }
+
+                @Override
+                public void cancelled() {
+                    asking = false;
+                    dismissed = true;
+                }
+
+                @Override
+                public void unavailable() {
+                    asking = false;
+                    legacy();
+                }
+            });
+            return;
+        }
+        legacy();
+    }
+
+    private void legacy() {
         KeyguardManager km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
         if (km == null) return;
         Intent i = km.createConfirmDeviceCredentialIntent(getString(R.string.app_name),
                 getString(R.string.lock_title));
         if (i == null) {
-            // the phone no longer has a screen lock: nothing to ask, let the user in
             AppLock.unlocked();
             finish();
             return;

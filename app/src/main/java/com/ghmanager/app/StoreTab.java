@@ -77,25 +77,13 @@ final class StoreTab {
     private static final String PREF_ACTIVE = "store_f_active";
     private static final String STAR_KEY = "store|starred";
     private static final long STAR_FRESH_MS = 6L * 3600L * 1000L;
-    private static final long RATE_DEFAULT_MS = 60000L;
     private static final int TOP_AFTER = 15;
     private static final int RECENT_MAX = 6;
-    private static final int README_MAX = 2500;
-    private static final String[] SLIM = {"id", "name", "full_name", "description", "html_url", "clone_url",
-            "default_branch", "language", "stargazers_count", "forks_count", "pushed_at", "updated_at",
-            "created_at", "archived", "fork"};
     private static final String[] LANGS = {"Java", "Kotlin", "Python", "JavaScript", "TypeScript", "C", "C++", "C#",
             "Go", "Rust", "Swift", "Dart", "PHP", "Ruby", "Shell", "HTML", "CSS", "Lua", "Scala", "Jupyter Notebook"};
     private static final String[] SORT_KEYS = {"stars", "forks", "updated", ""};
     private static final long[] MIN_STARS = {0, 100, 1000, 10000};
     private static final int[] PERIOD_DAYS = {0, 7, 30, 365};
-    private static final Pattern URL_REPO = Pattern.compile(
-            "^(?:https?://)?(?:www\\.)?github\\.com/([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+?)(?:\\.git)?(?:[/?#].*)?$",
-            Pattern.CASE_INSENSITIVE);
-    private static final Pattern URL_OWNER = Pattern.compile(
-            "^(?:https?://)?(?:www\\.)?github\\.com/([A-Za-z0-9-]+)/?(?:[?#].*)?$", Pattern.CASE_INSENSITIVE);
-    private static final Pattern SLUG = Pattern.compile("^([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)$");
-
     private final AppCompatActivity a;
     private final GitHubApi api;
     private final Handler ui;
@@ -557,7 +545,7 @@ final class StoreTab {
             restart();
         });
         addChip(lang.isEmpty() ? a.getString(R.string.store_lang) : lang, !lang.isEmpty(), v -> pickLang());
-        addChip(minIdx == 0 ? a.getString(R.string.store_min_stars) : "\u2605 \u2265 " + compact(MIN_STARS[minIdx]),
+        addChip(minIdx == 0 ? a.getString(R.string.store_min_stars) : "\u2605 \u2265 " + StoreText.compact(MIN_STARS[minIdx]),
                 minIdx != 0, v -> pickMinStars());
         addChip(periodIdx == 0 ? a.getString(R.string.store_period)
                 : a.getString(R.string.store_period_chip, periodLabels()[periodIdx]), periodIdx != 0, v -> pickPeriod());
@@ -611,7 +599,7 @@ final class StoreTab {
     private void pickMinStars() {
         final String[] labels = new String[MIN_STARS.length];
         labels[0] = a.getString(R.string.store_any);
-        for (int i = 1; i < MIN_STARS.length; i++) labels[i] = "\u2605 \u2265 " + compact(MIN_STARS[i]);
+        for (int i = 1; i < MIN_STARS.length; i++) labels[i] = "\u2605 \u2265 " + StoreText.compact(MIN_STARS[i]);
         new Dlg(a).setTitle(R.string.store_min_stars).setItems(labels, (d, which) -> {
             minIdx = which;
             buildChips();
@@ -672,17 +660,6 @@ final class StoreTab {
         return "store|" + q + "|" + sort + "|" + order;
     }
 
-    private static JSONObject slim(JSONObject o) {
-        JSONObject r = new JSONObject();
-        try {
-            for (String k : SLIM) if (o.has(k) && !o.isNull(k)) r.put(k, o.get(k));
-            JSONObject own = o.optJSONObject("owner");
-            if (own != null) r.put("owner", new JSONObject().put("login", own.optString("login")));
-        } catch (Exception ignored) {
-        }
-        return r;
-    }
-
     private void cacheStore(String key, JSONObject res) {
         try {
             JSONArray src = res.optJSONArray("items");
@@ -691,7 +668,7 @@ final class StoreTab {
             out.put(new JSONObject().put("_total", res.optInt("total_count")));
             for (int i = 0; i < src.length(); i++) {
                 JSONObject o = src.optJSONObject(i);
-                if (o != null) out.put(slim(o));
+                if (o != null) out.put(StoreRepoJson.slim(o));
             }
             ListCache.put(a, key, out);
         } catch (Exception ignored) {
@@ -715,29 +692,10 @@ final class StoreTab {
         cachedShown = !items.isEmpty();
     }
 
-    private static String[] parseTarget(String text) {
-        Matcher m = URL_REPO.matcher(text);
-        if (m.matches()) return new String[]{m.group(1), m.group(2)};
-        m = SLUG.matcher(text);
-        if (m.matches()) return new String[]{m.group(1), m.group(2)};
-        return null;
-    }
-
-    private static String parseOwner(String text) {
-        Matcher m = URL_OWNER.matcher(text);
-        return m.matches() ? m.group(1) : null;
-    }
-
-    private static String dayStr(int daysAgo) {
-        SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-        f.setTimeZone(TimeZone.getTimeZone("UTC"));
-        return f.format(new Date(System.currentTimeMillis() - daysAgo * 86400000L));
-    }
-
     private String buildQuery(String text) {
         StringBuilder q = new StringBuilder();
-        String[] target = parseTarget(text);
-        String owner = parseOwner(text);
+        String[] target = StoreQuery.parseTarget(text);
+        String owner = StoreQuery.parseOwner(text);
         if (target != null) q.append(target[1]).append(" in:name");
         else if (owner != null) q.append("user:").append(owner);
         else q.append(text);
@@ -748,8 +706,8 @@ final class StoreTab {
         }
         if (MIN_STARS[minIdx] > 0) q.append(" stars:>=").append(MIN_STARS[minIdx]);
         else if (text.isEmpty()) q.append(" stars:>=500");
-        if (periodIdx > 0) q.append(" created:>=").append(dayStr(PERIOD_DAYS[periodIdx]));
-        if (activeOnly) q.append(" pushed:>=").append(dayStr(90));
+        if (periodIdx > 0) q.append(" created:>=").append(StoreQuery.dayStr(PERIOD_DAYS[periodIdx]));
+        if (activeOnly) q.append(" pushed:>=").append(StoreQuery.dayStr(90));
         return q.toString().trim();
     }
 
@@ -762,7 +720,7 @@ final class StoreTab {
         final String sort = SORT_KEYS[sortIdx];
         final String order = desc ? "desc" : "asc";
         final String key = cacheKey(q, sort, order);
-        final String[] direct = pg == 1 ? parseTarget(text) : null;
+        final String[] direct = pg == 1 ? StoreQuery.parseTarget(text) : null;
         publish();
         pool.execute(() -> {
             JSONObject hit = null;
@@ -791,9 +749,9 @@ final class StoreTab {
             if (hit != null) addItem(hit);
             cachedShown = false;
             more = false;
-            boolean rate = isRate(e);
+            boolean rate = StoreRate.isRate(e);
             if (rate) {
-                rateUntil = System.currentTimeMillis() + rateWait(e);
+                rateUntil = System.currentTimeMillis() + StoreRate.rateWait(e);
                 ui.removeCallbacks(tick);
                 ui.postDelayed(tick, 1000);
             }
@@ -828,20 +786,9 @@ final class StoreTab {
     }
 
     private void addItem(JSONObject o) {
-        String fn = fullName(o).toLowerCase(Locale.ROOT);
+        String fn = StoreRepoJson.fullName(o).toLowerCase(Locale.ROOT);
         if (fn.isEmpty() || !seen.add(fn)) return;
         items.add(o);
-    }
-
-    private static boolean isRate(Exception e) {
-        if (!(e instanceof GitHubApi.ApiException)) return false;
-        int c = ((GitHubApi.ApiException) e).code;
-        return c == 403 || c == 429;
-    }
-
-    private static long rateWait(Exception e) {
-        long w = ((GitHubApi.ApiException) e).waitMs;
-        return w > 0 ? w : RATE_DEFAULT_MS;
     }
 
     private String message(Exception e) {
@@ -872,7 +819,7 @@ final class StoreTab {
 
     private Set<String> namesOf(List<JSONObject> list) {
         Set<String> out = new HashSet<>();
-        for (JSONObject o : list) out.add(fullName(o).toLowerCase(Locale.ROOT));
+        for (JSONObject o : list) out.add(StoreRepoJson.fullName(o).toLowerCase(Locale.ROOT));
         return out;
     }
 
@@ -950,9 +897,9 @@ final class StoreTab {
                     done = true;
                     more = false;
                     statusMsg = message(e);
-                    rateStatus = isRate(e);
+                    rateStatus = StoreRate.isRate(e);
                     if (rateStatus) {
-                        rateUntil = System.currentTimeMillis() + rateWait(e);
+                        rateUntil = System.currentTimeMillis() + StoreRate.rateWait(e);
                         ui.removeCallbacks(tick);
                         ui.postDelayed(tick, 1000);
                     }
@@ -977,7 +924,7 @@ final class StoreTab {
         List<JSONObject> out = new ArrayList<>();
         for (JSONObject o : starred) {
             if (!text.isEmpty()) {
-                String n = fullName(o).toLowerCase(Locale.ROOT);
+                String n = StoreRepoJson.fullName(o).toLowerCase(Locale.ROOT);
                 String d = Fmt.s(o, "description").toLowerCase(Locale.ROOT);
                 if (!n.contains(text) && !d.contains(text)) continue;
             }
@@ -989,7 +936,7 @@ final class StoreTab {
         }
         final int key = sortIdx;
         if (key != 3) {
-            Collections.sort(out, (x, y) -> Long.compare(sortValue(y, key), sortValue(x, key)));
+            Collections.sort(out, (x, y) -> Long.compare(StoreRepoJson.sortValue(y, key), StoreRepoJson.sortValue(x, key)));
         }
         if (!desc) Collections.reverse(out);
         for (JSONObject o : out) addItem(o);
@@ -997,14 +944,8 @@ final class StoreTab {
         publish();
     }
 
-    private static long sortValue(JSONObject o, int key) {
-        if (key == 0) return o.optLong("stargazers_count");
-        if (key == 1) return o.optLong("forks_count");
-        return Fmt.parse(Fmt.s(o, "updated_at"));
-    }
-
     private Row buildRow(JSONObject o) {
-        Row r = new Row(R.drawable.ic_repo, true, fullName(o), Fmt.s(o, "description"), false, true);
+        Row r = new Row(R.drawable.ic_repo, true, StoreRepoJson.fullName(o), Fmt.s(o, "description"), false, true);
         String label = "";
         int color = 0;
         if (o.optBoolean("archived")) {
@@ -1014,7 +955,7 @@ final class StoreTab {
             label = "Fork";
             color = Ui.color(a, R.color.info);
         }
-        if (starredNames.contains(fullName(o).toLowerCase(Locale.ROOT))) {
+        if (starredNames.contains(StoreRepoJson.fullName(o).toLowerCase(Locale.ROOT))) {
             String fb = a.getString(R.string.store_fav_badge);
             label = label.isEmpty() ? fb : fb + " \u00B7 " + label;
             color = Ui.color(a, R.color.warn);
@@ -1130,8 +1071,8 @@ final class StoreTab {
         sb.append(m);
         sb.append("\u2605");
         sb.setSpan(new ForegroundColorSpan(Ui.color(a, R.color.warn)), 1, 2, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-        sb.append(' ').append(compact(o.optLong("stargazers_count")));
-        sb.append(sep).append(a.getString(R.string.store_forks_n, compact(o.optLong("forks_count"))));
+        sb.append(' ').append(StoreText.compact(o.optLong("stargazers_count")));
+        sb.append(sep).append(a.getString(R.string.store_forks_n, StoreText.compact(o.optLong("forks_count"))));
         String language = Fmt.s(o, "language");
         if (!language.isEmpty()) {
             sb.append(sep);
@@ -1148,26 +1089,12 @@ final class StoreTab {
         return sb;
     }
 
-    static String compact(long n) {
-        if (n < 1000) return String.valueOf(n);
-        if (n < 999950) return trim(String.format(Locale.US, "%.1f", n / 1000.0)) + "k";
-        return trim(String.format(Locale.US, "%.1f", n / 1000000.0)) + "M";
-    }
-
-    private static String trim(String s) {
-        return s.endsWith(".0") ? s.substring(0, s.length() - 2) : s;
-    }
-
-    private static String fullName(JSONObject o) {
-        return o.optString("full_name", o.optString("name"));
-    }
-
     private void menu(final JSONObject o) {
-        final String fn = fullName(o);
+        final String fn = StoreRepoJson.fullName(o);
         JSONObject own = o.optJSONObject("owner");
         final String login = own != null ? own.optString("login") : "";
         final String name = o.optString("name");
-        final String url = safeUrl(o, fn);
+        final String url = StoreRepoJson.safeUrl(o, fn);
         final String[] labels = {a.getString(R.string.store_menu_preview), a.getString(R.string.store_menu_zip),
                 a.getString(R.string.store_menu_star), a.getString(R.string.copy_clone_url),
                 a.getString(R.string.open_in_github), a.getString(R.string.share),
@@ -1221,7 +1148,7 @@ final class StoreTab {
         Perms.ensureNotifications(a);
         String[] z = {login, name, br, file};
         if (!Store.askSaveLocation(a) && Perms.hasAllFiles(a)) {
-            startZip(z, TransferTasks.saveDir(name));
+            startZip(z, TransferPaths.saveDir(name));
             return;
         }
         pendingZip = z;
@@ -1234,27 +1161,8 @@ final class StoreTab {
         }
     }
 
-    private static File uniqueFile(File dir, String name) {
-        try {
-            if (!dir.exists()) dir.mkdirs();
-        } catch (Exception ignored) {
-        }
-        int dot = name.lastIndexOf('.');
-        String base = dot > 0 ? name.substring(0, dot) : name;
-        String ext = dot > 0 ? name.substring(dot) : "";
-        for (int i = 0; i < 1000; i++) {
-            File f = new File(dir, i == 0 ? name : base + " (" + i + ")" + ext);
-            try {
-                if (f.createNewFile()) return f;
-            } catch (Exception e) {
-                return f;
-            }
-        }
-        return new File(dir, base + "-" + System.currentTimeMillis() + ext);
-    }
-
     private void startZip(final String[] z, File dir) {
-        final File dest = uniqueFile(dir, z[3]);
+        final File dest = FreeFile.reserve(dir, z[3]);
         final GitHubApi g = new GitHubApi(a.getApplicationContext());
         Transfers.start(a.getApplicationContext(), a.getString(R.string.tr_download_title, dest.getName()),
                 "download:" + dest.getName(), TransferTasks.download(() -> g.openZipball(z[0], z[1], z[2]), dest, false),
@@ -1269,7 +1177,7 @@ final class StoreTab {
     }
 
     private void preview(final JSONObject o) {
-        final String fn = fullName(o);
+        final String fn = StoreRepoJson.fullName(o);
         JSONObject own = o.optJSONObject("owner");
         final String login = own != null ? own.optString("login") : "";
         final String name = o.optString("name");
@@ -1313,7 +1221,7 @@ final class StoreTab {
             }
             String langs = "";
             try {
-                langs = languagesText(api.languages(login, name));
+                langs = StoreText.languagesText(api.languages(login, name));
             } catch (Exception ignored) {
             }
             final SpannableStringBuilder sb = new SpannableStringBuilder();
@@ -1325,7 +1233,7 @@ final class StoreTab {
             sb.append(a.getString(R.string.store_prev_readme));
             sb.setSpan(new StyleSpan(Typeface.BOLD), s, sb.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
             sb.append('\n');
-            String clean = trimReadme(md);
+            String clean = StoreText.trimReadme(md);
             if (clean.isEmpty()) sb.append(a.getString(R.string.store_prev_no_readme));
             else sb.append(MarkdownRender.render(a, clean, this::openLink));
             ui.post(() -> {
@@ -1343,51 +1251,12 @@ final class StoreTab {
         sb.append('\n').append(text).append("\n\n");
     }
 
-    private static String trimReadme(String md) {
-        if (md == null || md.isEmpty()) return "";
-        String t = md.replaceAll("(?m)^\\s*(\\[!\\[|!\\[).*$", "").replaceAll("<[^>]+>", "")
-                .replaceAll("\\n{3,}", "\n\n").trim();
-        if (t.length() > README_MAX) {
-            t = t.substring(0, README_MAX);
-            int cut = t.lastIndexOf('\n');
-            if (cut > README_MAX / 2) t = t.substring(0, cut);
-            t = t.trim() + "\n\u2026";
-        }
-        return t;
-    }
-
-    private static String languagesText(JSONObject l) {
-        if (l == null) return "";
-        List<String> names = new ArrayList<>();
-        long sum = 0;
-        Iterator<String> it = l.keys();
-        while (it.hasNext()) {
-            String k = it.next();
-            names.add(k);
-            sum += l.optLong(k);
-        }
-        if (sum <= 0) return "";
-        final JSONObject src = l;
-        Collections.sort(names, (x, y) -> Long.compare(src.optLong(y), src.optLong(x)));
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < names.size() && i < 5; i++) {
-            if (sb.length() > 0) sb.append(" \u00B7 ");
-            sb.append(names.get(i)).append(' ').append(Math.round(100f * src.optLong(names.get(i)) / sum)).append('%');
-        }
-        return sb.toString();
-    }
-
     private void openLink(String url) {
         if (!SafeUrl.https(url)) return;
         try {
             a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (ActivityNotFoundException ignored) {
         }
-    }
-
-    private static String safeUrl(JSONObject o, String fn) {
-        String url = o.optString("html_url", "");
-        return SafeUrl.https(url) ? url : "https://github.com/" + fn;
     }
 
     private void copy(String text) {
@@ -1416,10 +1285,10 @@ final class StoreTab {
     }
 
     private void updateStarCache(JSONObject o, boolean on) {
-        String fn = fullName(o);
+        String fn = StoreRepoJson.fullName(o);
         if (starredLoaded) {
             for (int i = starred.size() - 1; i >= 0; i--) {
-                if (fullName(starred.get(i)).equalsIgnoreCase(fn)) starred.remove(i);
+                if (StoreRepoJson.fullName(starred.get(i)).equalsIgnoreCase(fn)) starred.remove(i);
             }
             if (on) starred.add(0, o);
         }
@@ -1430,7 +1299,7 @@ final class StoreTab {
         if (changed) persistNames(names);
         if (fav && !on) {
             for (int i = items.size() - 1; i >= 0; i--) {
-                if (fullName(items.get(i)).equalsIgnoreCase(fn)) items.remove(i);
+                if (StoreRepoJson.fullName(items.get(i)).equalsIgnoreCase(fn)) items.remove(i);
             }
             seen.remove(fn.toLowerCase(Locale.ROOT));
             total = items.size();

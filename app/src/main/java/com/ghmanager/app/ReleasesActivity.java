@@ -144,10 +144,13 @@ public class ReleasesActivity extends BaseRepoActivity {
     private void deleteSelectedReleases(final List<Long> ids){
         if (!requireWrite()) return;
         if(ids.isEmpty()){toast(R.string.nothing_selected);return;}
-        confirm(getString(R.string.delete_selected),getString(R.string.delete_selected_msg,ids.size()),R.string.delete,()->{
-            if(busy)return;busy=true;showProgress(getString(R.string.working));
-            bg(()->{int ok=0;for(long id:ids){try{api.deleteRelease(owner,repo,id);ok++;}catch(Exception ignored){}}final int done=ok;post(()->{busy=false;hideProgress();toast(getString(R.string.deleted_count,done));load(true);});});
-        });
+        final java.util.Map<Long, String> names = new java.util.HashMap<>();
+        for (JSONObject o : new ArrayList<>(items)) {
+            String n = Fmt.s(o, "name");
+            names.put(o.optLong("id"), n.isEmpty() ? Fmt.s(o, "tag_name") : n);
+        }
+        confirm(getString(R.string.delete_selected),getString(R.string.delete_selected_msg,ids.size()),R.string.delete,()->
+                bulkDelete(ids, id -> api.deleteRelease(owner, repo, id), id -> names.containsKey(id) ? names.get(id) : "#" + id, () -> load(true)));
     }
 
     private void createDialog() {

@@ -37,34 +37,8 @@ import java.util.List;
 
 /** View / edit / create a text file and commit it straight to the branch. */
 public class EditorActivity extends BaseRepoActivity {
-    private static final int MAX_BYTES = 1536 * 1024;
-    private static final int MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-
-    private static final class Tab {
-        String path;
-        boolean isNew;
-        String sha;
-        boolean dirty;
-        boolean editable = true;
-        boolean loaded;
-        int lockMsg;
-        String text = "";
-        int sel;
-        int scroll;
-        int gen;
-        String base = "";
-        boolean isImage;
-        Bitmap bitmap;
-        long imageBytes;
-        boolean previewMd;
-        CodeEditText.History history = new CodeEditText.History();
-
-        String name() {
-            return path.contains("/") ? path.substring(path.lastIndexOf('/') + 1) : path;
-        }
-    }
-
-    private final List<Tab> tabs = new ArrayList<>();
+    private final EditorDialogs dialogs = new EditorDialogs(this);
+    private final List<EditorTab> tabs = new ArrayList<>();
     private final Handler draftHandler = new Handler(Looper.getMainLooper());
     private final Runnable draftTick = new Runnable() {
         @Override
@@ -73,7 +47,7 @@ public class EditorActivity extends BaseRepoActivity {
         }
     };
     private ActivityResultLauncher<Intent> conflictLauncher;
-    private Tab cur;
+    private EditorTab cur;
     private boolean suppress = false;
     private CodeEditText editor;
     private SyntaxHighlighter highlighter;
@@ -96,7 +70,12 @@ public class EditorActivity extends BaseRepoActivity {
 
     /** One editor screen per repository: opening another file adds a tab instead of stacking a new screen. */
     static void launch(BaseRepoActivity from, String path, boolean isNew) {
+        launch(from, path, isNew, 0);
+    }
+
+    static void launch(BaseRepoActivity from, String path, boolean isNew, int line) {
         Intent i = from.repoIntent(EditorActivity.class);
+        if (line > 0) i.putExtra("line", line);
         i.putExtra("path", path);
         i.putExtra("new", isNew);
         i.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -313,10 +292,13 @@ public class EditorActivity extends BaseRepoActivity {
             if (tabs.isEmpty()) finish();
             return;
         }
+        pendingLine = i.getIntExtra("line", 0);
         openTab(p, isNew);
     }
 
-    private boolean canEdit(Tab t) {
+    private int pendingLine = 0;
+
+    private boolean canEdit(EditorTab t) {
         return t != null && t.editable && canWrite;
     }
 
@@ -331,7 +313,7 @@ public class EditorActivity extends BaseRepoActivity {
     private int dirtyCount() {
         saveCurrentState();
         int n = 0;
-        for (Tab t : tabs) if (t.dirty) n++;
+        for (EditorTab t : tabs) if (t.dirty) n++;
         return n;
     }
 
@@ -358,13 +340,13 @@ public class EditorActivity extends BaseRepoActivity {
     }
 
     private void openTab(String path, boolean isNew) {
-        for (Tab t : tabs) {
+        for (EditorTab t : tabs) {
             if (t.path.equals(path)) {
                 select(t);
                 return;
             }
         }
-        Tab t = new Tab();
+        EditorTab t = new EditorTab();
         t.path = path;
         t.isNew = isNew;
         tabs.add(t);
@@ -382,12 +364,12 @@ public class EditorActivity extends BaseRepoActivity {
         super.onPause();
         draftHandler.removeCallbacks(draftTick);
         saveCurrentState();
-        for (Tab t : tabs) {
+        for (EditorTab t : tabs) {
             if (t.loaded && t.dirty && canEdit(t) && !t.isImage) Drafts.save(this, draftOf(t, t.text));
         }
     }
 
-    private Drafts.Draft draftOf(Tab t, String text) {
+    private Drafts.Draft draftOf(EditorTab t, String text) {
         Drafts.Draft d = new Drafts.Draft();
         d.acc = Accounts.activeId(this);
         d.owner = owner;
@@ -406,7 +388,7 @@ public class EditorActivity extends BaseRepoActivity {
     }
 
     private void saveDraftAsync() {
-        final Tab t = cur;
+        final EditorTab t = cur;
         if (t == null || !t.loaded || !t.dirty || !canEdit(t) || t.isImage) return;
         final Drafts.Draft d = draftOf(t, editor.getText().toString());
         final android.content.Context app = getApplicationContext();
@@ -416,7 +398,7 @@ public class EditorActivity extends BaseRepoActivity {
         }
     }
 
-    private void dropDraft(Tab t) {
+    private void dropDraft(EditorTab t) {
         if (t == null) return;
         draftHandler.removeCallbacks(draftTick);
         Drafts.delete(this, owner, repo, branch, t.path);
@@ -424,10 +406,10 @@ public class EditorActivity extends BaseRepoActivity {
 
     private void dropAllDrafts() {
         draftHandler.removeCallbacks(draftTick);
-        for (Tab t : tabs) if (t.dirty) Drafts.delete(this, owner, repo, branch, t.path);
+        for (EditorTab t : tabs) if (t.dirty) Drafts.delete(this, owner, repo, branch, t.path);
     }
 
-    private void offerDraft(final Tab t) {
+    private void offerDraft(final EditorTab t) {
         if (!t.loaded || !canEdit(t) || t.isImage) return;
         final Drafts.Draft d = Drafts.load(this, owner, repo, branch, t.path);
         if (d == null) return;
@@ -448,7 +430,7 @@ public class EditorActivity extends BaseRepoActivity {
                 .show();
     }
 
-    private void applyDraft(Tab t, Drafts.Draft d) {
+    private void applyDraft(EditorTab t, Drafts.Draft d) {
         if (!tabs.contains(t)) return;
         t.text = d.text;
         t.sha = d.baseSha;
@@ -463,7 +445,7 @@ public class EditorActivity extends BaseRepoActivity {
         rebuildTabs();
     }
 
-    private void select(Tab t) {
+    private void select(EditorTab t) {
         saveCurrentState();
         cur = t;
         String name = t.name();
@@ -493,13 +475,8 @@ public class EditorActivity extends BaseRepoActivity {
         editorInfoView.setVisibility(md || image ? View.GONE : View.VISIBLE);
     }
 
-    private static boolean isMarkdown(String path) {
-        String l = path.toLowerCase(java.util.Locale.ROOT);
-        return l.endsWith(".md") || l.endsWith(".markdown");
-    }
-
     private void applyCurrent() {
-        final Tab t = cur;
+        final EditorTab t = cur;
         if (t == null) return;
         if (t.isImage && t.bitmap != null) {
             showMode(false, true);
@@ -521,7 +498,7 @@ public class EditorActivity extends BaseRepoActivity {
         tools.setEditable(canEdit(t));
         tools.refreshHistory();
         btnA1.setVisibility(canEdit(t) ? View.VISIBLE : View.GONE);
-        boolean md = t.editable && isMarkdown(t.path);
+        boolean md = t.editable && EditorFiles.isMarkdown(t.path);
         btnA3.setVisibility(md ? View.VISIBLE : View.GONE);
         if (md) {
             btnA3.setImageResource(t.previewMd ? R.drawable.ic_edit : R.drawable.ic_eye);
@@ -542,10 +519,15 @@ public class EditorActivity extends BaseRepoActivity {
             editor.setSelection(Math.max(0, Math.min(t.sel, n)));
             editorScroll.scrollTo(0, t.scroll);
             if (t.isNew && t.text.isEmpty()) editor.requestFocus();
+            if (pendingLine > 0 && t == cur) {
+                int l = pendingLine;
+                pendingLine = 0;
+                tools.goToLine(l);
+            }
         });
     }
 
-    private void renderMarkdown(final Tab t) {
+    private void renderMarkdown(final EditorTab t) {
         mdText.setText(MarkdownRender.render(this, editor.getText().toString(), url -> {
             String u = url.trim();
             if (u.startsWith("#")) return;
@@ -554,37 +536,13 @@ public class EditorActivity extends BaseRepoActivity {
             } else if (u.startsWith("//") || u.matches("^[a-zA-Z][a-zA-Z0-9+.-]*:.*")) {
                 toast(R.string.no_browser);
             } else {
-                openTab(resolveRelative(t.path, u), false);
+                openTab(EditorFiles.resolveRelative(t.path, u), false);
             }
         }));
     }
 
-    private static String resolveRelative(String from, String rel) {
-        int q = rel.indexOf('#');
-        if (q >= 0) rel = rel.substring(0, q);
-        List<String> parts = new ArrayList<>();
-        if (!rel.startsWith("/")) {
-            int slash = from.lastIndexOf('/');
-            if (slash > 0) for (String s : from.substring(0, slash).split("/")) parts.add(s);
-        }
-        for (String s : rel.split("/")) {
-            if (s.isEmpty() || s.equals(".")) continue;
-            if (s.equals("..")) {
-                if (!parts.isEmpty()) parts.remove(parts.size() - 1);
-            } else {
-                parts.add(s);
-            }
-        }
-        StringBuilder sb = new StringBuilder();
-        for (String s : parts) {
-            if (sb.length() > 0) sb.append('/');
-            sb.append(s);
-        }
-        return sb.toString();
-    }
-
     private void togglePreview() {
-        final Tab t = cur;
+        final EditorTab t = cur;
         if (t == null || !t.editable) return;
         saveCurrentState();
         t.previewMd = !t.previewMd;
@@ -602,7 +560,7 @@ public class EditorActivity extends BaseRepoActivity {
 
     private void rebuildTabs() {
         tabStrip.removeAllViews();
-        for (final Tab t : tabs) tabStrip.addView(tabView(t));
+        for (final EditorTab t : tabs) tabStrip.addView(tabView(t));
         tabScroll.setVisibility(View.VISIBLE);
         tabScroll.post(() -> {
             int idx = tabs.indexOf(cur);
@@ -613,7 +571,7 @@ public class EditorActivity extends BaseRepoActivity {
         });
     }
 
-    private View tabView(final Tab t) {
+    private View tabView(final EditorTab t) {
         final boolean sel = t == cur;
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.HORIZONTAL);
@@ -651,7 +609,7 @@ public class EditorActivity extends BaseRepoActivity {
         return box;
     }
 
-    private void tabMenu(final Tab t) {
+    private void tabMenu(final EditorTab t) {
         String[] items = {getString(R.string.close_file), getString(R.string.close_all_files)};
         choose(t.name(), items, (d, which) -> {
             if (which == 0) closeTab(t, false);
@@ -659,7 +617,7 @@ public class EditorActivity extends BaseRepoActivity {
         });
     }
 
-    private void closeTab(final Tab t, boolean force) {
+    private void closeTab(final EditorTab t, boolean force) {
         if (t == cur) saveCurrentState();
         if (t.dirty && !force) {
             confirm(getString(R.string.discard_title), getString(R.string.discard_msg),
@@ -736,38 +694,7 @@ public class EditorActivity extends BaseRepoActivity {
                 .show();
     }
 
-    private static boolean isText(byte[] b) {
-        for (int i = 0; i < Math.min(b.length, 8000); i++) {
-            if (b[i] == 0) return false;
-        }
-        try {
-            StandardCharsets.UTF_8.newDecoder()
-                    .onMalformedInput(CodingErrorAction.REPORT)
-                    .onUnmappableCharacter(CodingErrorAction.REPORT)
-                    .decode(ByteBuffer.wrap(b));
-            return true;
-        } catch (CharacterCodingException e) {
-            return false;
-        }
-    }
-
-    private static Bitmap decodeBitmap(byte[] data) {
-        try {
-            BitmapFactory.Options o = new BitmapFactory.Options();
-            o.inJustDecodeBounds = true;
-            BitmapFactory.decodeByteArray(data, 0, data.length, o);
-            int side = Math.max(o.outWidth, o.outHeight);
-            int sample = 1;
-            while (side / sample > 2400) sample *= 2;
-            BitmapFactory.Options d = new BitmapFactory.Options();
-            d.inSampleSize = sample;
-            return BitmapFactory.decodeByteArray(data, 0, data.length, d);
-        } catch (Throwable e) {
-            return null;
-        }
-    }
-
-    private void load(final Tab t) {
+    private void load(final EditorTab t) {
         if (t.isNew) return;
         final int gen = ++t.gen;
         if (t == cur) loading(true);
@@ -779,8 +706,8 @@ public class EditorActivity extends BaseRepoActivity {
                 final String newSha = meta.optString("sha");
                 long size = meta.optLong("size");
                 byte[] bytes = null;
-                final boolean image = BrowserActivity.isImage(p);
-                final int limit = image ? MAX_IMAGE_BYTES : MAX_BYTES;
+                final boolean image = FileKinds.isImage(p);
+                final int limit = image ? EditorFiles.MAX_IMAGE_BYTES : EditorFiles.MAX_BYTES;
                 if (size <= limit) {
                     String enc = meta.optString("encoding");
                     String c = meta.optString("content");
@@ -788,7 +715,7 @@ public class EditorActivity extends BaseRepoActivity {
                     else bytes = api.getFileBytes(owner, repo, p, b, limit);
                 }
                 final byte[] fb = bytes;
-                final Bitmap bmp = image && fb != null ? decodeBitmap(fb) : null;
+                final Bitmap bmp = image && fb != null ? EditorFiles.decodeBitmap(fb) : null;
                 post(() -> {
                     if (gen != t.gen || !tabs.contains(t)) return;
                     t.sha = newSha;
@@ -807,7 +734,7 @@ public class EditorActivity extends BaseRepoActivity {
                         t.bitmap = bmp;
                         t.imageBytes = fb.length;
                         t.editable = false;
-                    } else if (!isText(fb)) {
+                    } else if (!EditorFiles.isText(fb)) {
                         t.editable = false;
                         t.lockMsg = R.string.file_binary;
                     } else {
@@ -832,7 +759,16 @@ public class EditorActivity extends BaseRepoActivity {
     }
 
     private void saveDialog() {
-        final Tab t = cur;
+        final EditorTab g = cur;
+        if (g == null || !g.editable || !canWrite) {
+            saveDialogChecked();
+            return;
+        }
+        SecretGuard.check(this, g.path, editor.getText().toString(), this::saveDialogChecked);
+    }
+
+    private void saveDialogChecked() {
+        final EditorTab t = cur;
         if (t == null || !t.editable) return;
         if (!requireWrite()) return;
         final String name = t.name();
@@ -850,15 +786,15 @@ public class EditorActivity extends BaseRepoActivity {
         if (diff != null) {
             TextView sum = Ui.noteCard(this, getString(R.string.ed_changes_summary, diff.added, diff.removed),
                     R.color.text_secondary);
-            sum.setOnClickListener(v -> showDiff(name, diff));
+            sum.setOnClickListener(v -> dialogs.showDiff(name, diff));
             Ui.press(this, sum);
             box.addView(sum);
             android.widget.Button view = Ui.button(this, R.string.ed_view_changes, false);
-            view.setOnClickListener(v -> showDiff(name, diff));
+            view.setOnClickListener(v -> dialogs.showDiff(name, diff));
             box.addView(view);
         }
         final CheckBox nb = Ui.check(this, R.string.ed_new_branch, false);
-        final EditText nbName = Ui.edit(this, getString(R.string.ed_new_branch_name), suggestBranch(name));
+        final EditText nbName = Ui.edit(this, getString(R.string.ed_new_branch_name), dialogs.suggestBranch(name));
         nbName.setVisibility(View.GONE);
         nbName.setTextDirection(View.TEXT_DIRECTION_LTR);
         nb.setOnCheckedChangeListener((b, on) -> {
@@ -946,7 +882,7 @@ public class EditorActivity extends BaseRepoActivity {
                 .show();
     }
 
-    private void saved(Tab t, String newSha, String savedText, String fromBranch, String landed, String message,
+    private void saved(EditorTab t, String newSha, String savedText, String fromBranch, String landed, String message,
                        boolean toNew) {
         hideProgress();
         draftHandler.removeCallbacks(draftTick);
@@ -966,7 +902,7 @@ public class EditorActivity extends BaseRepoActivity {
             if (treePane.getVisibility() == View.VISIBLE) loadTree();
             confirm(getString(R.string.ed_branch_saved_title),
                     getString(R.string.ed_branch_saved_msg, landed), R.string.df_create_pr,
-                    () -> prDialog(fromBranch, landed, message));
+                    () -> dialogs.prDialog(fromBranch, landed, message));
         } else {
             toast(R.string.saved);
         }
@@ -985,7 +921,7 @@ public class EditorActivity extends BaseRepoActivity {
         conflictLauncher.launch(i);
     }
 
-    private void offerQueue(final Tab t, final String text, final String message, final String fromBranch,
+    private void offerQueue(final EditorTab t, final String text, final String message, final String fromBranch,
                             final String baseSha) {
         hideProgress();
         new Dlg(this)
@@ -1011,77 +947,8 @@ public class EditorActivity extends BaseRepoActivity {
                 .show();
     }
 
-    private String suggestBranch(String fileName) {
-        String base = fileName.replaceAll("[^A-Za-z0-9._-]", "-");
-        return "edit/" + base + "-" + (System.currentTimeMillis() / 1000 % 100000);
-    }
-
-    private void showDiff(String name, LineDiff.Result diff) {
-        LinearLayout inner = new LinearLayout(this);
-        inner.setOrientation(LinearLayout.VERTICAL);
-        inner.setPadding(Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 8));
-        List<CharSequence> chunks = LineDiff.chunks(this, diff, 3);
-        if (chunks.isEmpty()) {
-            TextView none = Ui.body(this, getString(R.string.ed_no_changes), 14, R.color.text_hint);
-            inner.addView(none);
-        }
-        for (CharSequence cs : chunks) {
-            TextView tv = new TextView(this);
-            tv.setText(cs);
-            tv.setTypeface(android.graphics.Typeface.MONOSPACE);
-            tv.setTextSize(12);
-            tv.setLineSpacing(Ui.dp(this, 2), 1f);
-            tv.setTextColor(Ui.color(this, R.color.text_primary));
-            tv.setTextDirection(View.TEXT_DIRECTION_LTR);
-            tv.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-            tv.setHorizontallyScrolling(true);
-            inner.addView(tv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
-        }
-        HorizontalScrollView hs = new HorizontalScrollView(this);
-        hs.setHorizontalScrollBarEnabled(false);
-        hs.addView(inner);
-        ScrollView sv = new ScrollView(this);
-        sv.addView(hs);
-        new Dlg(this).sheet()
-                .setTitle(name + "  +" + diff.added + " \u2212" + diff.removed)
-                .setView(sv)
-                .setPositiveButton(R.string.close, null)
-                .show();
-    }
-
-    private void prDialog(final String baseBranch, final String head, String suggested) {
-        LinearLayout box = Ui.box(this);
-        final EditText title = Ui.edit(this, getString(R.string.issue_title), suggested);
-        final EditText body = Ui.editMulti(this, getString(R.string.issue_body), null, 3);
-        box.addView(title);
-        box.addView(body);
-        new Dlg(this)
-                .setTitle(R.string.df_create_pr)
-                .setView(box)
-                .setPositiveButton(R.string.create, (d, w) -> {
-                    final String ti = title.getText().toString().trim();
-                    if (ti.isEmpty()) {
-                        Dlg.stay(d);
-                        return;
-                    }
-                    final String bo = body.getText().toString();
-                    bg(() -> {
-                        final JSONObject pr = api.createPull(owner, repo, ti, bo, head, baseBranch, false);
-                        post(() -> {
-                            toast(R.string.df_pr_created);
-                            Intent i = repoIntent(IssueDetailActivity.class);
-                            i.putExtra("number", pr.optLong("number"));
-                            startActivity(i);
-                        });
-                    });
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
-    }
-
     private void moreMenu() {
-        final Tab t = cur;
+        final EditorTab t = cur;
         if (t == null) return;
         final boolean fav = FileMarks.isFavorite(this, owner, repo, t.path);
         String[] items = {getString(R.string.ed_find), getString(R.string.ed_goto),

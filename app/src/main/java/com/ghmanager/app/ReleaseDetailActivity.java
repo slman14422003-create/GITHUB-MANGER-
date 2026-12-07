@@ -328,7 +328,7 @@ public class ReleaseDetailActivity extends BaseRepoActivity {
         if (files.isEmpty()) return;
         Transfers.start(getApplicationContext(), getString(R.string.rel_upload_title, files.size()),
                 "assets:" + owner + "/" + repo + "#" + releaseId,
-                TransferTasks.uploadAssets(api, owner, repo, releaseId, files),
+                TransferUpload.uploadAssets(api, owner, repo, releaseId, files),
                 (job, ok, msg) -> {
                     String first = msg == null ? "" : msg;
                     int nl = first.indexOf('\n');

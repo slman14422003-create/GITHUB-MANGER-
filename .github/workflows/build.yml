@@ -256,6 +256,10 @@ jobs:
         env:
           VERSION_CODE_OVERRIDE: ${{ steps.meta.outputs.version_code }}
           GH_OAUTH_CLIENT_ID: ${{ vars.GH_OAUTH_CLIENT_ID || secrets.GH_OAUTH_CLIENT_ID }}
+          FCM_API_KEY: ${{ vars.FCM_API_KEY || secrets.FCM_API_KEY }}
+          FCM_APP_ID: ${{ vars.FCM_APP_ID || secrets.FCM_APP_ID }}
+          FCM_PROJECT_ID: ${{ vars.FCM_PROJECT_ID || secrets.FCM_PROJECT_ID }}
+          FCM_SENDER_ID: ${{ vars.FCM_SENDER_ID || secrets.FCM_SENDER_ID }}
           GUARD_SEAL: ${{ (env.BUILD_TYPE == 'release' && env.SEAL_APK == 'true') && '1' || '0' }}
         run: |
           set +e

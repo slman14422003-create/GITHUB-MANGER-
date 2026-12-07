@@ -436,7 +436,7 @@ final class FmDialogs {
                 .show();
     }
 
-    void showPreview(TransferTasks.Preview p, final Runnable go) {
+    void showPreview(UploadPreview p, final Runnable go) {
         StringBuilder sb = new StringBuilder();
         sb.append(fm.getString(R.string.fm_pv_files, p.files, Fmt.size(p.bytes))).append('\n');
         sb.append(fm.getString(R.string.fm_pv_states, p.fresh, p.changed, p.same)).append('\n');

@@ -15,3 +15,6 @@
 -overloadaggressively
 -optimizationpasses 5
 -mergeinterfacesaggressively
+
+-keep class com.ghmanager.app.FcmBridge { public static <methods>; }
+-keep class com.ghmanager.app.FcmService

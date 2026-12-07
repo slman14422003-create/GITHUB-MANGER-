@@ -63,7 +63,7 @@ final class FmOperations {
     void openFile(FmEntry e) {
         int t = typeOf(e);
         if (t == T_APK) {
-            Perms.installApk(fm, e.f);
+            Perms.shareApk(fm, e.f);
             return;
         }
         if (e.ext.equals("zip") || e.ext.equals("jar")) {
@@ -126,14 +126,14 @@ final class FmOperations {
         showBusy(fm.getString(R.string.fm_preview_scanning), false);
         fm.io.execute(() -> {
             try {
-                final TransferTasks.Preview p = TransferTasks.preview(api, fm.getContentResolver(), owner, name, b, base,
+                final UploadPreview p = TransferUpload.preview(api, fm.getContentResolver(), owner, name, b, base,
                         files, incRoot, skip, () -> cancelled);
                 fm.post(() -> {
                     hideBusy();
-                    fm.dialogs.showPreview(p, () -> {
+                    fm.dialogs.showPreview(p, () -> SecretGuard.checkRoots(fm, files, incRoot, skip, () -> {
                         Transfers.start(fm.getApplicationContext(), fm.getString(R.string.tr_upload_title, name),
                                 "upload:" + owner + "/" + name,
-                                TransferTasks.upload(api, owner, name, b, base, m, files, incRoot, skip),
+                                TransferUpload.upload(api, owner, name, b, base, m, files, incRoot, skip),
                                 (job, ok, text) -> {
                                     String first = text == null ? "" : text;
                                     int nl = first.indexOf('\n');
@@ -144,7 +144,7 @@ final class FmOperations {
                                 });
                         Toast.makeText(fm, R.string.tr_started_bg, Toast.LENGTH_LONG).show();
                         fm.selection.clearSelection();
-                    });
+                    }));
                 });
             } catch (final Exception e) {
                 fm.post(() -> {

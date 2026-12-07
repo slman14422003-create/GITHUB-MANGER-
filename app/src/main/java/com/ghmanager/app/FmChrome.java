@@ -160,7 +160,7 @@ final class FmChrome {
     void buildPlaces() {
         fm.placesRow.removeAllViews();
         // first chip: the one folder where every download of the app lands (Download/GitHubManager/<repo>)
-        File gh = TransferTasks.rootDir();
+        File gh = TransferPaths.rootDir();
         if (!gh.exists() && Perms.hasAllFiles(fm)) //noinspection ResultOfMethodCallIgnored
             gh.mkdirs();
         addPlace(fm.getString(R.string.fm_github), gh);

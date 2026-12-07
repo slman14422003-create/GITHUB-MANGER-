@@ -219,13 +219,13 @@ public class UpdateActivity extends BaseRepoActivity {
         // The download runs in the background service: it continues if the user leaves the app and the
         // finished update is offered in a notification ("tap to install").
         Transfers.start(getApplicationContext(), getString(R.string.tr_update_title), "update",
-                TransferTasks.updateDownload(api, owner, repo, in),
+                TransferUpdate.updateDownload(api, owner, repo, in),
                 (job, ok, msg) -> {
                     UpdateActivity a = ref.get();
                     boolean visible = a != null && !a.isFinishing() && !a.isDestroyed()
                             && a.getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED);
                     if (ok && visible) {
-                        Perms.installApk(a, TransferTasks.updateApkFile(job.app));
+                        Perms.installUpdate(a, TransferUpdate.updateApkFile(job.app));
                     } else if (!ok) {
                         android.widget.Toast.makeText(job.app, job.app.getString(R.string.tr_failed) + ": " + msg,
                                 android.widget.Toast.LENGTH_LONG).show();

@@ -125,6 +125,17 @@ public class GitHubApi {
     private final SecurityApi securityApi;
     private final CollaboratorApi collaboratorApi;
     private final DownloadApi downloadApi;
+    private final FeatureApi featureApi;
+    private final ExtApi extApi;
+
+    /** Pull requests, labels, rulesets, alerts, gists, discussions, pages, webhooks and other extras. */
+    FeatureApi feat() {
+        return featureApi;
+    }
+
+    ExtApi ext() {
+        return extApi;
+    }
 
     public GitHubApi(String token) {
         this(new ApiCore(token), true);
@@ -149,6 +160,8 @@ public class GitHubApi {
         this.securityApi = new SecurityApi(core);
         this.collaboratorApi = new CollaboratorApi(core);
         this.downloadApi = new DownloadApi(core);
+        this.featureApi = new FeatureApi(core);
+        this.extApi = new ExtApi(core);
         this.gitDataApi = new GitDataApi(core, this.branchApi);
     }
 

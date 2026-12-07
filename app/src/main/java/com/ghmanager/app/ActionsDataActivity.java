@@ -20,7 +20,9 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 
 /**
@@ -190,12 +192,10 @@ public class ActionsDataActivity extends BaseRepoActivity {
     private void deleteSelectedArtifacts(final List<Long> ids) {
         if (!requireWrite()) return;
         if(ids.isEmpty()){toast(R.string.nothing_selected);return;}
-        confirm(getString(R.string.delete_selected),getString(R.string.delete_selected_msg,ids.size()),R.string.delete,()->{
-            if(busy)return; busy=true; showProgress(getString(R.string.working));
-            bg(()->{int ok=0; for(long id:ids){try{api.deleteArtifact(owner,repo,id);ok++;}catch(Exception ignored){}} final int done=ok;
-                post(()->{busy=false;hideProgress();toast(getString(R.string.deleted_count,done));load();});
-            });
-        });
+        final java.util.Map<Long, String> names = new java.util.HashMap<>();
+        for (JSONObject o : new ArrayList<>(items)) names.put(o.optLong("id"), o.optString("name"));
+        confirm(getString(R.string.delete_selected),getString(R.string.delete_selected_msg,ids.size()),R.string.delete,()->
+                bulkDelete(ids, id -> api.deleteArtifact(owner, repo, id), id -> names.containsKey(id) ? names.get(id) : "#" + id, this::load));
     }
 
     private void itemMenu(final JSONObject o) {
@@ -246,26 +246,14 @@ public class ActionsDataActivity extends BaseRepoActivity {
         if (!requireWrite()) return;
         if (items.isEmpty()) return;
         confirm(getString(R.string.delete_all_caches), getString(R.string.delete_all_caches_msg), R.string.delete, () -> {
-            if (busy) return;
-            busy = true;
-            showProgress(getString(R.string.working));
-            final List<JSONObject> copy = new ArrayList<>(items);
-            bg(() -> {
-                final int total = copy.size();
-                for (int i = 0; i < total; i++) {
-                    final int cur = i;
-                    final String key = copy.get(i).optString("key");
-                    post(() -> updateProgress(cur, total, key));
-                    try {
-                        api.deleteCache(owner, repo, copy.get(i).optLong("id"));
-                    } catch (GitHubApi.ApiException ignored) {
-                    }
-                }
-                post(() -> {
-                    hideProgress();
-                    load();
-                });
-            });
+            final List<Long> ids = new ArrayList<>();
+            final Map<Long, String> names = new HashMap<>();
+            for (JSONObject o : items) {
+                ids.add(o.optLong("id"));
+                names.put(o.optLong("id"), o.optString("key"));
+            }
+            bulkDelete(ids, id -> api.deleteCache(owner, repo, id),
+                    id -> names.containsKey(id) ? names.get(id) : "#" + id, this::load);
         });
     }
 

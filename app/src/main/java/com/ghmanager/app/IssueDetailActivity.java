@@ -133,6 +133,17 @@ public class IssueDetailActivity extends BaseRepoActivity {
         boolean merged = pull != null && pull.optBoolean("merged");
         if (!merged) buttons.addView(toggle, weighted());
         if (canWrite) content.addView(buttons);
+        LinearLayout manageRow = new LinearLayout(this);
+        manageRow.setOrientation(LinearLayout.HORIZONTAL);
+        manageRow.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), 0);
+        Button manage = Ui.button(this, isPr ? R.string.x_pr_panel : R.string.x_manage_issue, false);
+        manage.setOnClickListener(v -> {
+            android.content.Intent mi = repoIntent(isPr ? PullDetailActivity.class : IssueManageActivity.class);
+            mi.putExtra("number", number);
+            startActivity(mi);
+        });
+        manageRow.addView(manage, weighted());
+        content.addView(manageRow);
 
         if (isPr && pull != null) prSection(open);
 

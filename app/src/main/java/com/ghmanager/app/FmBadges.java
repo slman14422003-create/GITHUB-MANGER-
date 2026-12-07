@@ -64,7 +64,7 @@ final class FmBadges {
             final int ver = badgeVer;
             final File f = e.f;
             badgeIo.execute(() -> {
-                String local = TransferTasks.gitSha(f);
+                String local = TransferHash.gitSha(f);
                 String r = remote.get(rel);
                 int st = r == null ? 0 : (r.equals(local) ? 2 : 1);
                 if (local != null && ver == badgeVer) badgeCache.put(key, st);

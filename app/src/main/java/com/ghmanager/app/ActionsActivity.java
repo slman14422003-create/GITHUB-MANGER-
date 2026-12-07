@@ -51,11 +51,6 @@ import java.util.Set;
  */
 public class ActionsActivity extends BaseRepoActivity {
     private static final int PER_PAGE = 30;
-    private static final String[] EVENTS = {"push", "pull_request", "workflow_dispatch", "schedule",
-            "release", "workflow_run", "repository_dispatch", "issues", "issue_comment", "create", "delete"};
-    private static final String[] STATUSES = {"queued", "in_progress", "success", "failure", "cancelled",
-            "skipped", "timed_out", "action_required", "waiting"};
-
     private final List<JSONObject> runs = new ArrayList<>();
     private final List<RunItem> items = new ArrayList<>();
     private final Set<Long> entered = new HashSet<>();
@@ -324,7 +319,7 @@ public class ActionsActivity extends BaseRepoActivity {
         filterChips.removeAllViews();
         filterChips.addView(filterChip(R.string.act_event, eventFilter, v -> pickEvent()));
         filterChips.addView(filterChip(R.string.act_status,
-                statusFilter == null ? null : statusLabel(statusFilter), v -> pickStatus()));
+                statusFilter == null ? null : RunFormat.statusLabel(statusFilter), v -> pickStatus()));
         filterChips.addView(filterChip(R.string.act_branch, branchFilter, v -> pickBranchFilter()));
         filterChips.addView(filterChip(R.string.act_actor, actorFilter, v -> pickActor()));
         boolean any = eventFilter != null || statusFilter != null || branchFilter != null || actorFilter != null;
@@ -435,12 +430,8 @@ public class ActionsActivity extends BaseRepoActivity {
         }
     }
 
-    private static String nz(String v) {
-        return v == null ? "" : v;
-    }
-
     private String cacheKey(long wf, String st, String br, String ev, String ac) {
-        return "runs:" + owner + "/" + repo + ":" + wf + ":" + nz(st) + ":" + nz(br) + ":" + nz(ev) + ":" + nz(ac);
+        return "runs:" + owner + "/" + repo + ":" + wf + ":" + RunFormat.nz(st) + ":" + RunFormat.nz(br) + ":" + RunFormat.nz(ev) + ":" + RunFormat.nz(ac);
     }
 
     private boolean fillFromCache(String key) {
@@ -606,21 +597,6 @@ public class ActionsActivity extends BaseRepoActivity {
 
     // ------------------------------------------------------------------ overview card
 
-    private static boolean isBad(String state) {
-        return "failure".equals(state) || "timed_out".equals(state) || "startup_failure".equals(state);
-    }
-
-    private static boolean isWaiting(String state) {
-        return "queued".equals(state) || "waiting".equals(state) || "pending".equals(state)
-                || "requested".equals(state);
-    }
-
-    private static long runMillis(JSONObject run) {
-        long a = Fmt.parse(Fmt.s(run, "run_started_at"));
-        long b = Fmt.parse(Fmt.s(run, "updated_at"));
-        return a > 0 && b >= a ? b - a : 0;
-    }
-
     private TextView text(CharSequence t, int sp, int colorRes) {
         TextView v = new TextView(this);
         v.setText(t);
@@ -695,11 +671,11 @@ public class ActionsActivity extends BaseRepoActivity {
             String st = r.optString("status");
             String state = Status.state(st, r.optString("conclusion"));
             if ("success".equals(state)) ok++;
-            else if (isBad(state)) bad++;
+            else if (RunFormat.isBad(state)) bad++;
             else if ("in_progress".equals(state)) running++;
-            else if (isWaiting(state)) waiting++;
+            else if (RunFormat.isWaiting(state)) waiting++;
             if ("completed".equals(st)) {
-                long ms = runMillis(r);
+                long ms = RunFormat.runMillis(r);
                 if (ms > 0) {
                     sum += ms;
                     timed++;
@@ -753,7 +729,7 @@ public class ActionsActivity extends BaseRepoActivity {
         // history strip: oldest on the left, newest on the right, height = duration
         int n = Math.min(24, runs.size());
         long max = 1;
-        for (int i = 0; i < n; i++) max = Math.max(max, runMillis(runs.get(i)));
+        for (int i = 0; i < n; i++) max = Math.max(max, RunFormat.runMillis(runs.get(i)));
         LinearLayout strip = new LinearLayout(this);
         strip.setOrientation(LinearLayout.HORIZONTAL);
         strip.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -763,7 +739,7 @@ public class ActionsActivity extends BaseRepoActivity {
         sp.topMargin = Ui.dp(this, 16);
         for (int i = n - 1; i >= 0; i--) {
             JSONObject r = runs.get(i);
-            long ms = runMillis(r);
+            long ms = RunFormat.runMillis(r);
             float f = Status.isActive(r.optString("status")) ? 0.55f : Math.max(0.25f, ms / (float) max);
             View bar = new View(this);
             GradientDrawable g = new GradientDrawable();
@@ -837,65 +813,6 @@ public class ActionsActivity extends BaseRepoActivity {
         t.setCompoundDrawablesRelative(d[0], null, null, null);
     }
 
-    private static final class RunItem {
-        final long id;
-        final JSONObject run;
-        final int[] prog;
-        final String now;
-        final JSONArray jobs;
-        final String sig;
-
-        RunItem(JSONObject run, int[] prog, String now, JSONArray jobs) {
-            this.id = run.optLong("id");
-            this.run = run;
-            this.prog = prog;
-            this.now = now;
-            this.jobs = jobs;
-            this.sig = run.toString() + "|" + (prog == null ? "" : prog[0] + "/" + prog[1]) + "|"
-                    + (now == null ? "" : now) + "|" + (jobs == null ? "" : jobs.toString());
-        }
-    }
-
-    private static final DiffUtil.ItemCallback<RunItem> DIFF = new DiffUtil.ItemCallback<RunItem>() {
-        @Override
-        public boolean areItemsTheSame(RunItem a, RunItem b) {
-            return a.id == b.id;
-        }
-
-        @Override
-        public boolean areContentsTheSame(RunItem a, RunItem b) {
-            return a.sig.equals(b.sig);
-        }
-    };
-
-    private static final class HostAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
-        private final View host;
-
-        HostAdapter(View host) {
-            this.host = host;
-        }
-
-        @Override
-        public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
-            if (host.getParent() instanceof ViewGroup) ((ViewGroup) host.getParent()).removeView(host);
-            host.setLayoutParams(new RecyclerView.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            RecyclerView.ViewHolder h = new RecyclerView.ViewHolder(host) {
-            };
-            h.setIsRecyclable(false);
-            return h;
-        }
-
-        @Override
-        public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
-        }
-
-        @Override
-        public int getItemCount() {
-            return 1;
-        }
-    }
-
     private final class FooterAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         private boolean on = false;
 
@@ -932,7 +849,7 @@ public class ActionsActivity extends BaseRepoActivity {
 
     private final class RunAdapter extends ListAdapter<RunItem, RunHolder> {
         RunAdapter() {
-            super(DIFF);
+            super(RunItem.DIFF);
         }
 
         RunItem at(int position) {
@@ -1046,7 +963,7 @@ public class ActionsActivity extends BaseRepoActivity {
         GradientDrawable fill = new GradientDrawable();
         fill.setColor(Ui.color(this, R.color.surface));
         fill.setCornerRadius(Ui.radius(this, R.dimen.radius_m));
-        boolean hot = isBad(state) || "in_progress".equals(state);
+        boolean hot = RunFormat.isBad(state) || "in_progress".equals(state);
         fill.setStroke(Ui.dp(this, 1), hot ? ((color & 0x00FFFFFF) | 0x80000000)
                 : Ui.color(this, R.color.stroke_soft));
         GradientDrawable mask = new GradientDrawable();
@@ -1110,8 +1027,8 @@ public class ActionsActivity extends BaseRepoActivity {
             dur.setText(Fmt.duration(System.currentTimeMillis() - a));
             dur.setTag(a);   // advanced every second by the ticker
             dur.setVisibility(View.VISIBLE);
-        } else if ("completed".equals(s) && runMillis(run) > 0) {
-            dur.setText(Fmt.duration(runMillis(run)));
+        } else if ("completed".equals(s) && RunFormat.runMillis(run) > 0) {
+            dur.setText(Fmt.duration(RunFormat.runMillis(run)));
             dur.setVisibility(View.VISIBLE);
         } else {
             dur.setVisibility(View.GONE);
@@ -1149,7 +1066,7 @@ public class ActionsActivity extends BaseRepoActivity {
             actions.setVisibility(View.VISIBLE);
             styleAction(a1, R.string.act_cancel_short, R.drawable.ic_cancel);
             a1.setOnClickListener(x -> quickCancel(run));
-        } else if (isBad(state)) {
+        } else if (RunFormat.isBad(state)) {
             actions.setVisibility(View.VISIBLE);
             styleAction(a1, R.string.act_rerun_short, R.drawable.ic_refresh);
             a1.setOnClickListener(x -> quickRerun(run, false));
@@ -1233,33 +1150,25 @@ public class ActionsActivity extends BaseRepoActivity {
     }
 
     private void pickEvent() {
-        String[] names = new String[EVENTS.length + 1];
+        String[] names = new String[RunFormat.EVENTS.length + 1];
         names[0] = getString(R.string.act_all_events);
-        System.arraycopy(EVENTS, 0, names, 1, EVENTS.length);
+        System.arraycopy(RunFormat.EVENTS, 0, names, 1, RunFormat.EVENTS.length);
         choose(getString(R.string.act_event), names, (d, which) -> {
-            eventFilter = which == 0 ? null : EVENTS[which - 1];
+            eventFilter = which == 0 ? null : RunFormat.EVENTS[which - 1];
             buildFilters();
             load(true, false);
         });
     }
 
     private void pickStatus() {
-        String[] names = new String[STATUSES.length + 1];
+        String[] names = new String[RunFormat.STATUSES.length + 1];
         names[0] = getString(R.string.act_all_status);
-        for (int i = 0; i < STATUSES.length; i++) names[i + 1] = statusLabel(STATUSES[i]);
+        for (int i = 0; i < RunFormat.STATUSES.length; i++) names[i + 1] = RunFormat.statusLabel(RunFormat.STATUSES[i]);
         choose(getString(R.string.act_status), names, (d, which) -> {
-            statusFilter = which == 0 ? null : STATUSES[which - 1];
+            statusFilter = which == 0 ? null : RunFormat.STATUSES[which - 1];
             buildFilters();
             load(true, false);
         });
-    }
-
-    private static String statusLabel(String value) {
-        return Status.label(isConclusion(value) ? "completed" : value, value);
-    }
-
-    private static boolean isConclusion(String s) {
-        return !("queued".equals(s) || "in_progress".equals(s) || "waiting".equals(s));
     }
 
     private void pickBranchFilter() {
@@ -1425,11 +1334,11 @@ public class ActionsActivity extends BaseRepoActivity {
     private void deleteSelectedRuns(final List<Long> ids) {
         if (!requireWrite()) return;
         if (ids.isEmpty()) { toast(R.string.nothing_selected); return; }
-        confirm(getString(R.string.delete_selected), getString(R.string.delete_selected_msg, ids.size()), R.string.delete, () -> {
-            if (busy) return; busy = true; showProgress(getString(R.string.working));
-            bg(() -> { int ok=0; for (long id:ids) { try { api.deleteRun(owner,repo,id); ok++; } catch(Exception ignored){} }
-                final int done=ok; post(() -> { busy=false; hideProgress(); toast(getString(R.string.deleted_count,done)); load(true,false); }); });
-        });
+        final java.util.Map<Long, String> names = new java.util.HashMap<>();
+        for (JSONObject r : new ArrayList<>(runs)) names.put(r.optLong("id"), "#" + r.optInt("run_number") + " · " + Fmt.s(r, "name"));
+        confirm(getString(R.string.delete_selected), getString(R.string.delete_selected_msg, ids.size()), R.string.delete, () ->
+                bulkDelete(ids, id -> api.deleteRun(owner, repo, id), id -> names.containsKey(id) ? names.get(id) : "#" + id,
+                        () -> load(true, false)));
     }
 
     private void openData(String mode) {
@@ -1525,7 +1434,7 @@ public class ActionsActivity extends BaseRepoActivity {
                     toast(R.string.rw_watching_toast);
                     break;
                 default:
-                    if (active || !isBad(Status.state(run.optString("status"), run.optString("conclusion")))) {
+                    if (active || !RunFormat.isBad(Status.state(run.optString("status"), run.optString("conclusion")))) {
                         toast(R.string.ex_no_failed);
                         return;
                     }
@@ -1558,24 +1467,7 @@ public class ActionsActivity extends BaseRepoActivity {
                     }
                     if (a.length() < 100) break;
                 }
-                final int total = ids.size();
-                int ok = 0;
-                for (int i = 0; i < total; i++) {
-                    final int cur = i;
-                    final String label = "#" + ids.get(i);
-                    post(() -> updateProgress(cur, total, label));
-                    try {
-                        api.deleteRun(owner, repo, ids.get(i));
-                        ok++;
-                    } catch (GitHubApi.ApiException ignored) {
-                    }
-                }
-                final int fOk = ok;
-                post(() -> {
-                    hideProgress();
-                    toast(getString(R.string.deleted_count, fOk));
-                    load(true, false);
-                });
+                bulkDeleteNow(ids, id -> api.deleteRun(owner, repo, id), null, () -> load(true, false));
             });
         });
     }

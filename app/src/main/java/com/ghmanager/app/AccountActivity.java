@@ -120,9 +120,16 @@ public class AccountActivity extends BaseRepoActivity {
             addRow(new Row(R.drawable.ic_clipboard, true, getString(R.string.acc_emails), null, false, true),
                     v -> showEmails());
             addRow(new Row(R.drawable.ic_lock, true, getString(R.string.acc_keys), null, false, true),
-                    v -> showKeys());
+                    v -> startActivity(new Intent(this, KeysActivity.class)));
             addRow(new Row(R.drawable.ic_repo, true, getString(R.string.acc_orgs), null, false, true),
-                    v -> showOrgs());
+                    v -> startActivity(new Intent(this, OrgsActivity.class)));
+            addRow(new Row(R.drawable.ic_star, true, getString(R.string.sl_title), null, false, true),
+                    v -> startActivity(new Intent(this, StarListsActivity.class)));
+            addRow(new Row(R.drawable.ic_user, true, getString(R.string.pf_title), null, false, true), v -> {
+                Intent pi = new Intent(this, UserProfileActivity.class);
+                pi.putExtra("login", Fmt.s(user, "login"));
+                startActivity(pi);
+            });
             final String url = Fmt.s(user, "html_url");
             addRow(new Row(R.drawable.ic_open, true, getString(R.string.acc_open), null, false, true),
                     v -> openUrl(url));
@@ -156,6 +163,7 @@ public class AccountActivity extends BaseRepoActivity {
         Ui.block(this, card);
 
         ImageView img = new ImageView(this);
+        img.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         card.addView(img, new LinearLayout.LayoutParams(Ui.dp(this, 84), Ui.dp(this, 84)));
         Avatar.load(img, Fmt.s(u, "avatar_url"), 18);
 
@@ -331,85 +339,5 @@ public class AccountActivity extends BaseRepoActivity {
                 info(getString(R.string.acc_emails), text);
             });
         });
-    }
-
-    private void showOrgs() {
-        loading(true);
-        bg(() -> {
-            JSONArray arr = api.listOrgs();
-            final StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < arr.length(); i++) {
-                JSONObject o = arr.optJSONObject(i);
-                if (o == null) continue;
-                if (sb.length() > 0) sb.append('\n');
-                sb.append(o.optString("login"));
-            }
-            final String text = sb.length() == 0 ? getString(R.string.acc_none) : sb.toString();
-            post(() -> {
-                loading(false);
-                info(getString(R.string.acc_orgs), text);
-            });
-        });
-    }
-
-    private void showKeys() {
-        loading(true);
-        bg(() -> {
-            final JSONArray arr = api.listSshKeys();
-            post(() -> {
-                loading(false);
-                final String[] items = new String[arr.length() + 1];
-                items[0] = getString(R.string.acc_key_add);
-                for (int i = 0; i < arr.length(); i++) {
-                    JSONObject k = arr.optJSONObject(i);
-                    items[i + 1] = k == null ? "?" : k.optString("title");
-                }
-                choose(getString(R.string.acc_keys), items, (d, which) -> {
-                    if (which == 0) {
-                        addKey();
-                        return;
-                    }
-                    final JSONObject k = arr.optJSONObject(which - 1);
-                    if (k == null) return;
-                    confirm(k.optString("title"), getString(R.string.acc_key_delete_msg), R.string.delete, () -> {
-                        loading(true);
-                        bg(() -> {
-                            api.deleteSshKey(k.optLong("id"));
-                            post(() -> {
-                                loading(false);
-                                toast(R.string.done_ok);
-                            });
-                        });
-                    });
-                });
-            });
-        });
-    }
-
-    private void addKey() {
-        LinearLayout box = Ui.box(this);
-        final EditText title = Ui.edit(this, getString(R.string.acc_key_title), null);
-        final EditText key = Ui.editMulti(this, getString(R.string.acc_key_body), null, 3);
-        key.setTextDirection(View.TEXT_DIRECTION_LTR);
-        box.addView(title);
-        box.addView(key);
-        new Dlg(this)
-                .setTitle(R.string.acc_key_add)
-                .setView(box)
-                .setPositiveButton(R.string.save, (d, w) -> {
-                    final String t = title.getText().toString().trim();
-                    final String k = key.getText().toString().trim();
-                    if (t.isEmpty() || k.isEmpty()) { Dlg.stay(d); return; }
-                    loading(true);
-                    bg(() -> {
-                        api.addSshKey(t, k);
-                        post(() -> {
-                            loading(false);
-                            toast(R.string.acc_saved);
-                        });
-                    });
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
     }
 }

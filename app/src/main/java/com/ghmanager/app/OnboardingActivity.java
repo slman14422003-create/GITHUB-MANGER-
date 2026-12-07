@@ -134,6 +134,7 @@ public class OnboardingActivity extends AppCompatActivity {
 
     private void welcome() {
         ImageView mark = new ImageView(this);
+        mark.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         mark.setImageResource(R.drawable.ic_mark);
         body.addView(mark, new LinearLayout.LayoutParams(dp(88), dp(88)));
         heading(R.string.ob_welcome, R.string.ob_welcome_sub);

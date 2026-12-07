@@ -1,5 +1,6 @@
 package com.ghmanager.app;
 
+import java.util.List;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -63,6 +64,9 @@ public abstract class BaseRepoActivity extends AppCompatActivity {
     protected IosSpinner progressSpinner;
     protected TextView progressText;
     protected boolean busy = false;
+    private final RepoDispatch dispatch = new RepoDispatch(this);
+    private final RepoRestore restore = new RepoRestore(this);
+    final RepoApkInstall apkInstall = new RepoApkInstall(this);
 
     protected TextView titleView;
     protected TextView subtitleView;
@@ -109,7 +113,7 @@ public abstract class BaseRepoActivity extends AppCompatActivity {
             java.util.ArrayList<String> paths = d.getStringArrayListExtra("paths");
             if (paths == null || paths.isEmpty()) return;
             java.io.File dir = new java.io.File(paths.get(0));
-            runDownload(uniqueFile(dir, name), s, extract);
+            runDownload(FreeFile.reserve(dir, name), s, extract);
         });
         Intent i = getIntent();
         owner = i.getStringExtra("owner");
@@ -532,6 +536,7 @@ public abstract class BaseRepoActivity extends AppCompatActivity {
     }
 
     protected void showError(final Exception e, final Runnable retry) {
+        TextDrafts.failed();
         if (e instanceof GitHubApi.ApiException && ((GitHubApi.ApiException) e).code == 401) {
             post(this::relogin);
             return;
@@ -578,6 +583,7 @@ public abstract class BaseRepoActivity extends AppCompatActivity {
 
     /** Inline error for list screens (keeps the screen usable). */
     protected void fail(Exception e) {
+        TextDrafts.failed();
         if (e instanceof GitHubApi.ApiException && ((GitHubApi.ApiException) e).code == 401) {
             post(this::relogin);
             return;
@@ -643,6 +649,30 @@ public abstract class BaseRepoActivity extends AppCompatActivity {
                 .setPositiveButton(positiveRes, (d, w) -> onYes.run())
                 .setNegativeButton(R.string.cancel, null)
                 .show();
+    }
+
+    /** Deletes the given ids one by one with retry, shows a per-item result, then reloads the list. */
+    protected void bulkDelete(final List<Long> ids, final BulkDelete.Op op, final BulkDelete.Label label, final Runnable reload) {
+        if (busy) return;
+        busy = true;
+        showProgress(getString(R.string.working));
+        bg(() -> bulkDeleteNow(ids, op, label, reload));
+    }
+
+    /** Same as bulkDelete but for a background thread that already shows the progress dialog. */
+    protected void bulkDeleteNow(final List<Long> ids, final BulkDelete.Op op, final BulkDelete.Label label, final Runnable reload) {
+        final BulkDelete.Result r = BulkDelete.run(ids, op,
+                (i, total, id) -> post(() -> updateProgress(i, total, label == null ? ("#" + id) : label.of(id))));
+        post(() -> {
+            hideProgress();
+            reload.run();
+            if (r.failed.isEmpty()) {
+                toast(getString(R.string.deleted_count, r.ok));
+            } else {
+                final List<Long> failedIds = r.failedIds();
+                BulkDelete.show(this, r, label, () -> bulkDelete(failedIds, op, label, reload));
+            }
+        });
     }
 
     protected void choose(String title, String[] items, DialogInterface.OnClickListener l) {
@@ -722,93 +752,6 @@ public abstract class BaseRepoActivity extends AppCompatActivity {
 
     // ------------------------------------------------------------------ workflow dispatch
 
-    private static JSONObject parseInputs(String text) {
-        JSONObject out = new JSONObject();
-        for (String line : text.split("\n")) {
-            int i = line.indexOf('=');
-            if (i <= 0) continue;
-            String k = line.substring(0, i).trim();
-            String v = line.substring(i + 1).trim();
-            if (k.isEmpty()) continue;
-            try {
-                out.put(k, v);
-            } catch (Exception ignored) {
-            }
-        }
-        return out;
-    }
-
-    protected void dispatchDialog(final long workflowId, final String workflowName, final Runnable after) {
-        if (!requireWrite()) return;
-        loading(true);
-        // read the workflow file first: the dialog then shows its real inputs (tag, version, options...)
-        io.execute(() -> {
-            String yaml = "";
-            String suggested = "";
-            try {
-                JSONObject wf = api.getWorkflow(owner, repo, workflowId);
-                byte[] raw = api.getFileBytes(owner, repo, wf.optString("path"), branch, 512 * 1024);
-                if (raw != null) yaml = new String(raw, java.nio.charset.StandardCharsets.UTF_8);
-            } catch (Exception ignored) {
-            }
-            try {
-                suggested = Versions.nextAfter(api.listReleases(owner, repo, 1, 10));
-            } catch (Exception ignored) {
-            }
-            final String fy = yaml;
-            final String fs = suggested;
-            post(() -> {
-                loading(false);
-                DispatchDialog.show(this, getString(R.string.run_workflow) + ": " + workflowName, branch, fy, fs,
-                        (useRef, in, useSemoAi) -> bg(() -> {
-                            if (useSemoAi) runSemoAiThenDispatch(workflowId, useRef, in, after);
-                            else {
-                                api.dispatchWorkflow(owner, repo, workflowId, useRef, in);
-                                post(() -> {
-                                    toast(R.string.workflow_dispatched);
-                                    if (after != null) after.run();
-                                });
-                            }
-                        }), null);
-            });
-        });
-    }
-
-    /**
-     * Runs SEMO AI's offline check over {@code useRef} first (committing any safe fixes it finds),
-     * then dispatches the workflow regardless of the outcome — a scan problem must never block the
-     * user from running their Action. Already on a background thread (called from {@link #bg}).
-     */
-    private void runSemoAiThenDispatch(long workflowId, String useRef, JSONObject in, Runnable after) {
-        post(() -> showProgress(getString(R.string.semo_ai_scanning)));
-        SemoAiRunner.Summary sum = SemoAiRunner.run(api, owner, repo, useRef,
-                (cur, total, path) -> post(() -> updateProgress(cur, total, path)));
-        try {
-            api.dispatchWorkflow(owner, repo, workflowId, useRef, in);
-        } catch (Exception e) {
-            post(() -> {
-                hideProgress();
-                showError(e);
-            });
-            return;
-        }
-        post(() -> {
-            hideProgress();
-            String summary;
-            if (sum.fixed > 0) {
-                summary = getString(R.string.semo_ai_fixed_n, sum.fixed, sum.scanned)
-                        + "\n\n" + android.text.TextUtils.join("\n", sum.fixedPaths);
-            } else if (sum.error != null) {
-                summary = getString(R.string.semo_ai_skip_error, sum.error);
-            } else {
-                summary = getString(R.string.semo_ai_clean, sum.scanned);
-            }
-            toast(R.string.workflow_dispatched);
-            Dlg.result(this, sum.error == null, getString(R.string.semo_ai_title), summary);
-            if (after != null) after.run();
-        });
-    }
-
     // ------------------------------------------------------------------ progress
 
     protected void showProgress(String text) {
@@ -863,17 +806,17 @@ public abstract class BaseRepoActivity extends AppCompatActivity {
     protected void saveAs(String fileName, Source src, boolean extractApk) {
         pendingSource = src;
         pendingExtractApk = extractApk;
-        pendingName = safeName(fileName);
+        pendingName = DownloadNames.safe(fileName);
         // Default: straight into Download/GitHubManager/<repo> - no questions, always the same easy-to-find place.
         if (!Store.askSaveLocation(this) && Perms.hasAllFiles(this)) {
-            java.io.File dir = TransferTasks.saveDir(repo);
+            java.io.File dir = TransferPaths.saveDir(repo);
             Source s = pendingSource;
             boolean extract = pendingExtractApk;
             String name = pendingName;
             pendingSource = null;
             pendingExtractApk = false;
             pendingName = null;
-            runDownload(uniqueFile(dir, name), s, extract);
+            runDownload(FreeFile.reserve(dir, name), s, extract);
             return;
         }
         try {
@@ -888,39 +831,6 @@ public abstract class BaseRepoActivity extends AppCompatActivity {
         }
     }
 
-    /** Strips path separators and control characters so a remote name can never escape the chosen folder. */
-    private static String safeName(String n) {
-        String s = n == null ? "" : n.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
-        while (s.startsWith(".")) s = s.substring(1);
-        if (s.length() > 150) {
-            int dot = s.lastIndexOf('.');
-            String ext = dot > 0 && s.length() - dot <= 12 ? s.substring(dot) : "";
-            s = s.substring(0, 150 - ext.length()) + ext;
-        }
-        return s.isEmpty() ? "download" : s;
-    }
-
-    /** name, name (1).ext, name (2).ext ... so an existing file is never overwritten; the name is reserved at once. */
-    private static java.io.File uniqueFile(java.io.File dir, String name) {
-        try {
-            if (!dir.exists()) //noinspection ResultOfMethodCallIgnored
-                dir.mkdirs();
-        } catch (Exception ignored) {
-        }
-        int dot = name.lastIndexOf('.');
-        String base = dot > 0 ? name.substring(0, dot) : name;
-        String ext = dot > 0 ? name.substring(dot) : "";
-        for (int i = 0; i < 1000; i++) {
-            java.io.File f = new java.io.File(dir, i == 0 ? name : base + " (" + i + ")" + ext);
-            try {
-                if (f.createNewFile()) return f;
-            } catch (IOException e) {
-                return f;   // cannot reserve (read-only?) - the download reports the real error
-            }
-        }
-        return new java.io.File(dir, base + "-" + System.currentTimeMillis() + ext);
-    }
-
     /** Runs the download in the background service: it goes on when the screen or the app is closed. */
     private void runDownload(final java.io.File dest, final Source src, final boolean extractApk) {
         final java.lang.ref.WeakReference<BaseRepoActivity> ref = new java.lang.ref.WeakReference<>(this);
@@ -931,7 +841,7 @@ public abstract class BaseRepoActivity extends AppCompatActivity {
                     boolean visible = a != null && !a.isFinishing() && !a.isDestroyed()
                             && a.getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED);
                     if (ok && extractApk && visible) {
-                        a.offerInstall(dest);
+                        a.apkInstall.offerInstall(dest);
                     } else {
                         String first = msg == null ? "" : msg;
                         int nl = first.indexOf('\n');
@@ -941,50 +851,6 @@ public abstract class BaseRepoActivity extends AppCompatActivity {
                     }
                 });
         toast(R.string.tr_started_bg);
-    }
-
-    private void offerInstall(final java.io.File apkFile) {
-        new Dlg(this)
-                .setTitle(R.string.saved)
-                .setMessage(R.string.install_apk_msg)
-                .setPositiveButton(R.string.install_now, (d, w) -> installApk(apkFile))
-                .setNegativeButton(R.string.install_later, null)
-                .show();
-    }
-
-    /**
-     * Copies the saved APK to the app cache and installs it through a FileProvider URI. Installing
-     * straight from a Storage-Access-Framework URI fails on many devices ("parse error"), and the
-     * "install unknown apps" permission is checked first so the user is sent to the right screen.
-     */
-    private void installApk(final java.io.File saved) {
-        if (!Perms.canInstall(this)) {
-            new Dlg(this)
-                    .setTitle(R.string.perm_install_title)
-                    .setMessage(R.string.perm_install_dialog)
-                    .setPositiveButton(R.string.perm_open_settings, (d, w) -> Perms.requestInstall(this))
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
-            return;
-        }
-        showProgress(getString(R.string.preparing));
-        bg(() -> {
-            java.io.File dir = new java.io.File(getCacheDir(), "apk");
-            if (!dir.exists()) dir.mkdirs();
-            java.io.File[] old = dir.listFiles();
-            if (old != null) for (java.io.File o : old) o.delete();
-            final java.io.File apk = new java.io.File(dir, "install.apk");
-            try (InputStream in = new java.io.FileInputStream(saved);
-                 OutputStream out = new java.io.FileOutputStream(apk)) {
-                byte[] buf = new byte[64 * 1024];
-                int n;
-                while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
-            }
-            post(() -> {
-                hideProgress();
-                Perms.installApk(BaseRepoActivity.this, apk);
-            });
-        });
     }
 
     // ------------------------------------------------------------------ artifacts (build outputs such as the APK)
@@ -1021,45 +887,21 @@ public abstract class BaseRepoActivity extends AppCompatActivity {
 
     // ------------------------------------------------------------------ previous versions / rollback
 
-    /** Lets the user save any version (commit sha, tag or branch) of the repository as a ZIP. */
+    protected void dispatchDialog(final long workflowId, final String workflowName, final Runnable after) {
+        dispatch.dispatchDialog(workflowId, workflowName, after);
+    }
+
     protected void downloadVersion(final String ref, String label) {
-        String name = (label == null || label.isEmpty()) ? ref : label;
-        saveAs(repo + "-" + name.replaceAll("[^A-Za-z0-9._-]", "-") + ".zip",
-                () -> api.openZipball(owner, repo, ref));
+        restore.downloadVersion(ref, label);
     }
 
     protected void restoreVersion(String ref, String label, String detail, Runnable after) {
-        restoreVersion(branch, ref, label, detail, after);
+        restore.restoreVersion(ref, label, detail, after);
     }
 
-    /**
-     * Rolls {@code targetBranch} back to the content of {@code ref} (commit sha or tag) after an
-     * explicit confirmation. It adds a new commit, so nothing is lost and the rollback is reversible.
-     */
     protected void restoreVersion(final String targetBranch, final String ref, final String label,
                                   final String detail, final Runnable after) {
-        if (!requireWrite()) return;
-        String msg = getString(R.string.restore_msg, label, targetBranch);
-        if (detail != null && !detail.isEmpty()) msg = msg + "\n\n" + detail;
-        confirm(getString(R.string.restore_title), msg, R.string.restore_action, () -> {
-            if (busy) return;
-            busy = true;
-            showProgress(getString(R.string.restoring));
-            bg(() -> {
-                final String sha = api.resolveCommitSha(owner, repo, ref);
-                final String result = api.restoreToCommit(owner, repo, targetBranch, sha,
-                        getString(R.string.restore_commit_msg, label));
-                post(() -> {
-                    hideProgress();
-                    if (result == null) {
-                        info(getString(R.string.restore_title), getString(R.string.restore_same));
-                    } else {
-                        toast(R.string.restore_done);
-                        if (after != null) after.run();
-                    }
-                });
-            });
-        });
+        restore.restoreVersion(targetBranch, ref, label, detail, after);
     }
 
     @Override

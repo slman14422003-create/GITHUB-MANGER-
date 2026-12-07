@@ -50,9 +50,9 @@ public class BrowserActivity extends BaseRepoActivity {
 
     private static final int MAX_FILE_BYTES = 25 * 1024 * 1024;
 
-    private String path = "";
+    String path = "";
 
-    private final List<JSONObject> items = new ArrayList<>();
+    final List<JSONObject> items = new ArrayList<>();
     private final List<JSONObject> allItems = new ArrayList<>();
     private String query = "";
     private int sortMode = 0;
@@ -72,7 +72,7 @@ public class BrowserActivity extends BaseRepoActivity {
 
     // ---- select mode (delete one / several / all repository files in a single commit)
     private boolean selecting = false;
-    private final Set<String> selected = new LinkedHashSet<>();
+    final Set<String> selected = new LinkedHashSet<>();
     private View hintRow, selBar, uploadBar, deleteBar;
     private TextView selCount, selAll, chipSelect;
     private Button btnDeleteSel;
@@ -80,8 +80,10 @@ public class BrowserActivity extends BaseRepoActivity {
     private android.widget.ImageButton btnNew;
 
     private ActivityResultLauncher<Intent> pickLauncher;
-    private List<java.io.File> pickedRoots;
-    private boolean pickedFolder;
+    List<java.io.File> pickedRoots;
+    boolean pickedFolder;
+    private final BrowserUpload upload = new BrowserUpload(this);
+    private final BrowserDelete deleter = new BrowserDelete(this);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -145,7 +147,7 @@ public class BrowserActivity extends BaseRepoActivity {
         });
         findViewById(R.id.selClose).setOnClickListener(v -> exitSelect());
         selAll.setOnClickListener(v -> toggleAll());
-        btnDeleteSel.setOnClickListener(v -> confirmDeleteSelected());
+        btnDeleteSel.setOnClickListener(v -> deleter.confirmDeleteSelected());
 
         list.setOnItemClickListener((p, v, pos, id) -> onItemTap(pos));
         list.setOnItemLongClickListener((p, v, pos, id) -> {
@@ -186,7 +188,7 @@ public class BrowserActivity extends BaseRepoActivity {
             for (String s : paths) roots.add(new java.io.File(s));
             pickedRoots = roots;
             pickedFolder = d.getBooleanExtra("folder", false);
-            askUploadOptions(null, null);
+            upload.askUploadOptions(null, null);
         });
         // Both buttons open the app's own file manager in "pick" mode.
         btnFolder.setOnClickListener(v -> pickLauncher.launch(
@@ -258,7 +260,7 @@ public class BrowserActivity extends BaseRepoActivity {
     }
 
     /** After a change made by this screen: drop the cached tree so the next listing is the real one. */
-    private void reloadFresh() {
+    void reloadFresh() {
         RepoTree.invalidate(getApplicationContext(), owner, repo, branch);
         load(true);
     }
@@ -508,9 +510,9 @@ public class BrowserActivity extends BaseRepoActivity {
             boolean dir = isDir(o);
             String name = o.optString("name");
             String p = o.optString("path");
-            int color = Ui.color(BrowserActivity.this, dir ? R.color.accent_text : fileTint(name));
+            int color = Ui.color(BrowserActivity.this, dir ? R.color.accent_text : FileKinds.fileTint(name));
             ImageView icon = v.findViewById(R.id.icon);
-            icon.setImageResource(dir ? R.drawable.ic_folder : isImage(name) ? R.drawable.ic_image : R.drawable.ic_file);
+            icon.setImageResource(dir ? R.drawable.ic_folder : FileKinds.isImage(name) ? R.drawable.ic_image : R.drawable.ic_file);
             icon.setImageTintList(ColorStateList.valueOf(color));
             GradientDrawable tile = new GradientDrawable();
             tile.setCornerRadius(Ui.radius(BrowserActivity.this, R.dimen.radius_s));
@@ -536,23 +538,10 @@ public class BrowserActivity extends BaseRepoActivity {
         }
     };
 
-    static boolean isImage(String name) {
-        String n = name.toLowerCase(Locale.ROOT);
-        return n.endsWith(".png") || n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".gif")
-                || n.endsWith(".webp") || n.endsWith(".bmp");
-    }
-
     // ---------- helpers ----------
 
-    private static String normalize(String p) {
-        String s = p.trim().replace('\\', '/');
-        while (s.startsWith("/")) s = s.substring(1);
-        while (s.endsWith("/")) s = s.substring(0, s.length() - 1);
-        return s;
-    }
-
     private String join(String base, String name) {
-        String n = normalize(name);
+        String n = RepoPaths.normalize(name);
         return base.isEmpty() ? n : base + "/" + n;
     }
 
@@ -754,35 +743,15 @@ public class BrowserActivity extends BaseRepoActivity {
                 if (sub.length() > 0) sub.append(" \u00B7 ");
                 sub.append(Fmt.agoMs(when));
             }
-            Row r = new Row(dir ? R.drawable.ic_folder : isImage(name) ? R.drawable.ic_image : R.drawable.ic_file, dir,
+            Row r = new Row(dir ? R.drawable.ic_folder : FileKinds.isImage(name) ? R.drawable.ic_image : R.drawable.ic_file, dir,
                     name, sub.length() == 0 ? null : sub.toString(), false, dir && !selecting);
-            r.tint(Ui.color(this, dir ? R.color.accent_text : fileTint(name)));
+            r.tint(Ui.color(this, dir ? R.color.accent_text : FileKinds.fileTint(name)));
             r.select(selecting, on);
             if (FileMarks.isFavorite(this, owner, repo, p)) r.badge("\u2605", Ui.color(this, R.color.warn));
             rows.add(r);
         }
         adapter.setRows(rows);
         gridAdapter.notifyDataSetChanged();
-    }
-
-    /** Soft colour per file kind so a long listing is easy to scan. */
-    private static int fileTint(String name) {
-        String n = name.toLowerCase(Locale.ROOT);
-        int dot = n.lastIndexOf('.');
-        String e = dot < 0 ? "" : n.substring(dot + 1);
-        switch (e) {
-            case "java": case "kt": case "kts": case "js": case "ts": case "py": case "c": case "cpp":
-            case "h": case "go": case "rs": case "swift": case "php": case "html": case "css": case "sh":
-                return R.color.info;
-            case "yml": case "yaml": case "json": case "xml": case "gradle": case "toml":
-            case "properties": case "pro":
-                return R.color.warn;
-            case "png": case "jpg": case "jpeg": case "gif": case "webp": case "svg": case "mp4":
-            case "mp3": case "zip": case "apk":
-                return R.color.ok;
-            default:
-                return R.color.text_secondary;
-        }
     }
 
     // ---------- select mode ----------
@@ -795,7 +764,7 @@ public class BrowserActivity extends BaseRepoActivity {
         applySelectUi();
     }
 
-    private void exitSelect() {
+    void exitSelect() {
         if (!selecting && selected.isEmpty()) return;
         selecting = false;
         selected.clear();
@@ -847,6 +816,7 @@ public class BrowserActivity extends BaseRepoActivity {
         final boolean fav = FileMarks.isFavorite(this, owner, repo, p);
         labels.add(getString(fav ? R.string.bs_fav_remove : R.string.bs_fav_add));
         if (!dir) labels.add(getString(R.string.df_history));
+        if (!dir) labels.add(getString(R.string.x_blame));
         if (!dir) labels.add(getString(R.string.download));
         if (dir) labels.add(getString(R.string.dl_folder));
         if (canWrite) labels.add(getString(R.string.rename_move));
@@ -867,6 +837,11 @@ public class BrowserActivity extends BaseRepoActivity {
                 Intent hi = repoIntent(CommitsActivity.class);
                 hi.putExtra("path", p);
                 startActivity(hi);
+            } else if (chosen.equals(getString(R.string.x_blame))) {
+                Intent bi = repoIntent(BlameActivity.class);
+                bi.putExtra("path", p);
+                bi.putExtra("ref", branch);
+                startActivity(bi);
             } else if (chosen.equals(getString(R.string.download))) {
                 saveAs(name, () -> api.openDownload(api.contentRawPath(owner, repo, p, branch),
                         "application/vnd.github.raw"));
@@ -879,7 +854,7 @@ public class BrowserActivity extends BaseRepoActivity {
             } else if (chosen.equals(getString(R.string.copy_link))) {
                 copy("link", webUrl((dir ? "/tree/" : "/blob/") + branch + "/" + p));
             } else {
-                if (requireWrite()) confirmDelete(o);
+                if (requireWrite()) deleter.confirmDelete(o);
             }
         });
     }
@@ -895,7 +870,7 @@ public class BrowserActivity extends BaseRepoActivity {
                     .setTitle(which == 0 ? R.string.new_file : R.string.new_folder)
                     .setView(box)
                     .setPositiveButton(R.string.create, (dd, w) -> {
-                        final String n = normalize(name.getText().toString());
+                        final String n = RepoPaths.normalize(name.getText().toString());
                         if (n.isEmpty()) { Dlg.stay(dd); return; }
                         final String full = join(path, n);
                         if (which == 0) {
@@ -930,7 +905,7 @@ public class BrowserActivity extends BaseRepoActivity {
                 .setTitle(R.string.rename_move)
                 .setView(box)
                 .setPositiveButton(R.string.save, (d, w) -> {
-                    final String newPath = normalize(target.getText().toString());
+                    final String newPath = RepoPaths.normalize(target.getText().toString());
                     if (newPath.isEmpty() || newPath.equals(oldPath)) { Dlg.stay(d); return; }
                     if (busy) return;
                     busy = true;
@@ -975,7 +950,7 @@ public class BrowserActivity extends BaseRepoActivity {
     private void downloadPaths(final List<String> paths, String label) {
         String safe = label.replaceAll("[\\\\/:*?\"<>|]", "_");
         if (safe.isEmpty()) safe = repo;
-        final java.io.File dest = new java.io.File(TransferTasks.saveDir(repo), safe);
+        final java.io.File dest = new java.io.File(TransferPaths.saveDir(repo), safe);
         final String b = branch;
         Transfers.start(getApplicationContext(), getString(R.string.dl_job_title, safe),
                 "download:" + owner + "/" + repo,
@@ -992,219 +967,8 @@ public class BrowserActivity extends BaseRepoActivity {
 
     // ---------- upload ----------
 
-    private void askUploadOptions(final Uri tree, final List<Uri> files) {
-        if (!requireWrite()) {
-            pickedRoots = null;
-            return;
-        }
-        LinearLayout box = Ui.box(this);
-        final EditText target = Ui.edit(this, getString(R.string.dlg_path_hint), path);
-        target.setTextDirection(View.TEXT_DIRECTION_LTR);
-        final EditText msg = Ui.edit(this, getString(R.string.default_commit), getString(R.string.default_commit));
-        final CheckBox includeRoot = Ui.check(this, R.string.include_root_folder, false);
-        final CheckBox skipJunk = Ui.check(this, R.string.upload_skip_junk, false);
-
-        box.addView(Ui.field(this, getString(R.string.target_folder), target));
-        box.addView(Ui.field(this, getString(R.string.commit_message), msg));
-        if (pickedRoots != null && pickedFolder) {
-            box.addView(includeRoot);
-            box.addView(skipJunk);
-        }
-
-        new Dlg(this)
-                .setTitle(R.string.upload)
-                .setView(box)
-                .setPositiveButton(R.string.upload, (d, w) -> startUpload(
-                        normalize(target.getText().toString()),
-                        msg.getText().toString().trim().isEmpty()
-                                ? getString(R.string.default_commit) : msg.getText().toString().trim(),
-                        includeRoot.isChecked(), pickedFolder && skipJunk.isChecked()))
-                .setNegativeButton(R.string.cancel, null)
-                .show();
-    }
-
-    /**
-     * Hands the upload to the background service: it keeps running (with a progress notification)
-     * when the user leaves this screen or the whole app.
-     */
-    private void startUpload(final String base, final String message, final boolean includeRoot,
-                             final boolean skipJunk) {
-        if (!requireWrite()) {
-            pickedRoots = null;
-            return;
-        }
-        final List<java.io.File> roots = pickedRoots;
-        final boolean folderPick = pickedFolder;
-        pickedRoots = null;
-        if (roots == null || roots.isEmpty()) return;
-        final String b = branch;
-        final boolean incRoot = folderPick ? includeRoot : true;
-        runPreview(roots, base, message, b, incRoot, skipJunk);
-    }
-
-    private volatile boolean previewCancel;
-
-    private void runPreview(final List<java.io.File> roots, final String base, final String message, final String b,
-                            final boolean incRoot, final boolean skipJunk) {
-        previewCancel = false;
-        showProgress(getString(R.string.fm_preview_scanning));
-        io.execute(() -> {
-            try {
-                final TransferTasks.Preview p = TransferTasks.preview(api, getContentResolver(), owner, repo, b, base,
-                        roots, incRoot, skipJunk, () -> previewCancel);
-                post(() -> {
-                    hideProgress();
-                    StringBuilder sb = new StringBuilder();
-                    sb.append(getString(R.string.fm_pv_files, p.files, Fmt.size(p.bytes))).append('\n');
-                    sb.append(getString(R.string.fm_pv_states, p.fresh, p.changed, p.same)).append('\n');
-                    sb.append(getString(R.string.fm_pv_upload, p.fresh + p.changed, Fmt.size(p.uploadBytes)));
-                    if (p.ignored > 0 || p.tooBig > 0) {
-                        sb.append('\n').append(getString(R.string.fm_pv_skipped, p.ignored, p.tooBig));
-                    }
-                    Dlg d = new Dlg(BrowserActivity.this);
-                    d.setTitle(R.string.fm_pv_title);
-                    d.setMessage(sb.toString());
-                    if (p.fresh + p.changed > 0) {
-                        d.setPositiveButton(R.string.upload, (x, w) -> beginUpload(roots, base, message, b, incRoot,
-                                skipJunk));
-                        d.setNegativeButton(R.string.cancel, null);
-                    } else {
-                        d.setPositiveButton(R.string.close, null);
-                    }
-                    d.show();
-                });
-            } catch (final Exception e) {
-                showError(e, () -> runPreview(roots, base, message, b, incRoot, skipJunk));
-            }
-        });
-    }
-
-    private void beginUpload(final List<java.io.File> roots, final String base, final String message, final String b,
-                             final boolean incRoot, final boolean skipJunk) {
-        if (!requireWrite()) return;
-        Transfers.start(getApplicationContext(), getString(R.string.tr_upload_title, repo),
-                "upload:" + owner + "/" + repo,
-                TransferTasks.upload(api, owner, repo, b, base, message, roots, incRoot, skipJunk),
-                (job, ok, msg) -> {
-                    android.content.Context app = job.app;
-                    String first = msg == null ? "" : msg;
-                    int nl = first.indexOf('\n');
-                    if (nl > 0) first = first.substring(0, nl);
-                    Toast.makeText(app, ok ? first : app.getString(R.string.tr_failed) + ": " + first,
-                            Toast.LENGTH_LONG).show();
-                });
-        Toast.makeText(this, R.string.tr_started_bg, Toast.LENGTH_LONG).show();
-    }
-
     // ---------- delete ----------
 
-    private void confirmDelete(final JSONObject o) {
-        if (!requireWrite()) return;
-        final String name = o.optString("name");
-        final String p = o.optString("path");
-        final boolean dir = "dir".equals(o.optString("type"));
-        new Dlg(this)
-                .setTitle(R.string.delete_title)
-                .setMessage(getString(R.string.delete_msg, name))
-                .setPositiveButton(R.string.delete, (d, w) -> {
-                    if (busy) return;
-                    busy = true;
-                    showProgress(getString(R.string.working));
-                    final String b = branch;
-                    bg(() -> {
-                        List<String> paths = new ArrayList<>();
-                        if (dir) paths.addAll(api.listFilesUnder(owner, repo, b, p));
-                        else paths.add(p);
-                        if (!paths.isEmpty()) {
-                            List<GitHubApi.TreeEntry> entries = new ArrayList<>();
-                            for (String s : paths) entries.add(new GitHubApi.TreeEntry(s, null));
-                            api.commitEntries(owner, repo, b, entries, "Delete " + name);
-                        }
-                        post(() -> {
-                            hideProgress();
-                            reloadFresh();
-                        });
-                    });
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
-    }
     // ---------- delete several / all (one commit) ----------
 
-    private void confirmDeleteSelected() {
-        if (!requireWrite()) return;
-        final List<JSONObject> chosen = new ArrayList<>();
-        for (JSONObject o : items) if (selected.contains(o.optString("path"))) chosen.add(o);
-        if (chosen.isEmpty()) {
-            toast(R.string.sel_nothing);
-            return;
-        }
-        final int n = chosen.size();
-        boolean anyDir = false;
-        StringBuilder names = new StringBuilder();
-        for (int i = 0; i < n; i++) {
-            JSONObject o = chosen.get(i);
-            boolean dir = "dir".equals(o.optString("type"));
-            if (dir) anyDir = true;
-            if (i < 6) {
-                if (i > 0) names.append('\n');
-                names.append("\u2022 ").append(o.optString("name")).append(dir ? "/" : "");
-            }
-        }
-        if (n > 6) names.append('\n').append(getString(R.string.sel_delete_more, n - 6));
-        String msg = getString(R.string.sel_delete_msg, branch) + "\n\n" + names;
-        if (anyDir) msg += "\n\n" + getString(R.string.sel_delete_dirs_note);
-        new Dlg(this)
-                .danger()
-                .setTitle(getString(R.string.sel_delete_title, n))
-                .setMessage(msg)
-                .setPositiveButton(R.string.delete, (d, w) -> deleteChosen(chosen))
-                .setNegativeButton(R.string.cancel, null)
-                .show();
-    }
-
-    private void deleteChosen(final List<JSONObject> chosen) {
-        if (!requireWrite()) return;
-        if (busy) return;
-        final int n = chosen.size();
-        showProgress(getString(R.string.sel_delete_progress, n));
-        busy = true;   // showProgress() clears the flag, so it is raised afterwards
-        final String b = branch;
-        bg(() -> {
-            boolean anyDir = false;
-            for (JSONObject o : chosen) if ("dir".equals(o.optString("type"))) anyDir = true;
-            // one tree read covers every selected folder
-            List<GitHubApi.BlobInfo> all = anyDir ? api.listAllBlobs(owner, repo, b) : null;
-            List<String> paths = new ArrayList<>();
-            Set<String> seen = new HashSet<>();
-            for (JSONObject o : chosen) {
-                String p = o.optString("path");
-                if ("dir".equals(o.optString("type"))) {
-                    String prefix = p + "/";
-                    if (all != null) {
-                        for (GitHubApi.BlobInfo bi : all) {
-                            if (bi.path.startsWith(prefix) && seen.add(bi.path)) paths.add(bi.path);
-                        }
-                    }
-                } else if (seen.add(p)) {
-                    paths.add(p);
-                }
-            }
-            if (!paths.isEmpty()) {
-                List<GitHubApi.TreeEntry> entries = new ArrayList<>();
-                for (String s : paths) entries.add(new GitHubApi.TreeEntry(s, null));
-                String message = n == 1 ? "Delete " + chosen.get(0).optString("name")
-                        : getString(R.string.sel_delete_msg_commit, n);
-                api.commitEntries(owner, repo, b, entries, message);
-            }
-            final int files = paths.size();
-            post(() -> {
-                hideProgress();
-                exitSelect();
-                reloadFresh();
-                Dlg.result(BrowserActivity.this, true, getString(R.string.done),
-                        getString(R.string.sel_delete_done, n, files));
-            });
-        });
-    }
 }

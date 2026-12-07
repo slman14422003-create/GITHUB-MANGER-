@@ -35,6 +35,7 @@ public final class AccountSheet {
         r.setLayoutParams(lp);
 
         ImageView img = new ImageView(a);
+        img.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         r.addView(img, new LinearLayout.LayoutParams(Ui.dp(a, 44), Ui.dp(a, 44)));
         Avatar.load(img, acc.avatar, 10);
 
@@ -88,6 +89,7 @@ public final class AccountSheet {
         lp.setMargins(0, 0, 0, Ui.dp(a, 8));
         r.setLayoutParams(lp);
         ImageView ic = new ImageView(a);
+        ic.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         ic.setImageResource(icon);
         ic.setColorFilter(Ui.color(a, R.color.accent_text));
         r.addView(ic, new LinearLayout.LayoutParams(Ui.dp(a, 24), Ui.dp(a, 24)));

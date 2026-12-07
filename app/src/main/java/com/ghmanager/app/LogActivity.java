@@ -337,20 +337,21 @@ public class LogActivity extends BaseRepoActivity {
         searchCount.setTextSize(12);
         searchCount.setPaddingRelative(Ui.dp(this, 10), 0, Ui.dp(this, 4), 0);
         searchBar.addView(searchCount);
-        searchBar.addView(searchBtn(R.drawable.ic_arrow_up, v -> stepHit(-1)));
-        searchBar.addView(searchBtn(R.drawable.ic_arrow_down2, v -> stepHit(1)));
+        searchBar.addView(searchBtn(R.drawable.ic_arrow_up, R.string.log_prev_hit, v -> stepHit(-1)));
+        searchBar.addView(searchBtn(R.drawable.ic_arrow_down2, R.string.log_next_hit, v -> stepHit(1)));
         ViewGroup parent = (ViewGroup) filterScroll.getParent();
         parent.addView(searchBar, parent.indexOfChild(filterScroll) + 1);
     }
 
-    private ImageButton searchBtn(int icon, View.OnClickListener l) {
+    private ImageButton searchBtn(int icon, int desc, View.OnClickListener l) {
         ImageButton b = new ImageButton(this);
         b.setImageResource(icon);
+        b.setContentDescription(getString(desc));
         b.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.color(this, R.color.text_primary)));
         b.setBackgroundResource(R.drawable.bg_icon_btn);
         b.setOnClickListener(l);
         Ui.press(this, b);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(this, 38), Ui.dp(this, 38));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48));
         lp.setMarginStart(Ui.dp(this, 4));
         b.setLayoutParams(lp);
         return b;

@@ -54,6 +54,7 @@ public class Dlg extends AlertDialog.Builder {
     private int iconRes = 0, iconColorRes = 0;
     private boolean noIcon = false;
     private boolean centerTitle = false;
+    private TextDrafts.Session draftSession;
 
     /** Set by {@link #stay(DialogInterface)} while a button listener runs: the dialog stays open. */
     private static boolean stayOpen = false;
@@ -382,6 +383,7 @@ public class Dlg extends AlertDialog.Builder {
                     if (l != null && ref[0] != null) l.onClick(ref[0], which);
                     boolean keep = stayOpen;
                     stayOpen = false;
+                    if (!keep && which == AlertDialog.BUTTON_POSITIVE && draftSession != null) draftSession.commit();
                     if (!keep && ref[0] != null) ref[0].dismiss();
                 });
                 LinearLayout.LayoutParams lp;
@@ -434,6 +436,7 @@ public class Dlg extends AlertDialog.Builder {
         final Context c = getContext();
         final boolean sheet = listAdapter != null || forceSheet;
         final AlertDialog[] ref = new AlertDialog[1];
+        draftSession = customView == null ? null : TextDrafts.open(c, title, customView);
         View content = buildContent(c, sheet, ref);
         super.setView(content);
         final AlertDialog d = super.create();
@@ -518,6 +521,7 @@ public class Dlg extends AlertDialog.Builder {
 
         int col = Ui.color(c, ok ? R.color.ok : R.color.bad);
         ImageView icon = new ImageView(c);
+        icon.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         icon.setImageResource(ok ? R.drawable.ic_check_circle : R.drawable.ic_cancel);
         icon.setImageTintList(ColorStateList.valueOf(col));
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);

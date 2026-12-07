@@ -39,6 +39,10 @@ public class App extends Application {
         Mirror.load(this);
         Verify.init(this);
         CommitQueueJob.schedule(this);
+        Net.init(this);
+        SyncQueueJob.schedule(this);
+        TextDrafts.prune(this);
+        SplitSetup.init(this);
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             @Override
             public void onActivityCreated(Activity a, Bundle b) {
@@ -66,19 +70,25 @@ public class App extends Application {
                     }
                 }
                 AppLock.onStarted(a);
+                OfflineBanner.attach(a);
                 int barColor = Ui.color(a, R.color.bg);
                 a.getWindow().setStatusBarColor(barColor);
                 a.getWindow().setNavigationBarColor(barColor);
                 a.getWindow().getDecorView().setBackgroundColor(barColor);
                 if (Build.VERSION.SDK_INT >= 29) a.getWindow().setNavigationBarContrastEnforced(false);
-                if (Build.VERSION.SDK_INT < 35) return;
+                final int side = Adaptive.sidePaddingPx(a);
+                if (Build.VERSION.SDK_INT < 35) {
+                    View legacy = a.findViewById(android.R.id.content);
+                    if (legacy != null && side > 0) legacy.setPadding(side, legacy.getPaddingTop(), side, legacy.getPaddingBottom());
+                    return;
+                }
                 View content = a.findViewById(android.R.id.content);
                 if (content == null || content.getTag(R.id.tag_insets) != null) return;
                 content.setTag(R.id.tag_insets, Boolean.TRUE);
                 ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
                     Insets b = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                             | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
-                    v.setPadding(b.left, b.top, b.right, b.bottom);
+                    v.setPadding(Math.max(b.left, side), b.top, Math.max(b.right, side), b.bottom);
                     return WindowInsetsCompat.CONSUMED;
                 });
                 ViewCompat.requestApplyInsets(content);
