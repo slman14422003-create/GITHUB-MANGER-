@@ -70,4 +70,10 @@
     <string name="st_wifi_only_sub">تنتظر عمليات الرفع والتحميل حتى تتصل بشبكة غير محدودة (Wi-Fi) وتكمل تلقائيًا</string>
     <string name="st_trash_sub">%1$d عنصر · %2$s</string>
     <string name="tr_wait_wifi">بانتظار Wi-Fi</string>
+    <string name="rs_home_sub">تعديل، حماية، تكاملات والمزيد</string>
+    <string name="rs_manage">الإدارة</string>
+    <string name="rs_security">الأمان</string>
+    <string name="rs_extras">أقسام إضافية</string>
+    <string name="set_expanded">مفتوح</string>
+    <string name="set_collapsed">مطوي</string>
 </resources>

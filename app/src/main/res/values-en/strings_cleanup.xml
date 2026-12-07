@@ -70,4 +70,10 @@
     <string name="st_wifi_only_sub">Uploads and downloads wait for an unmetered network (Wi-Fi) and continue automatically</string>
     <string name="st_trash_sub">%1$d items · %2$s</string>
     <string name="tr_wait_wifi">Waiting for Wi-Fi</string>
+    <string name="rs_home_sub">Edit, security, integrations and more</string>
+    <string name="rs_manage">Management</string>
+    <string name="rs_security">Security</string>
+    <string name="rs_extras">Extras</string>
+    <string name="set_expanded">expanded</string>
+    <string name="set_collapsed">collapsed</string>
 </resources>
