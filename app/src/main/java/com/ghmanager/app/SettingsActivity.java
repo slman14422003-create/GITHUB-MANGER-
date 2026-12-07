@@ -52,15 +52,35 @@ public class SettingsActivity extends BaseRepoActivity {
     private void render() {
         content.removeAllViews();
 
+        // ---- account
+        section(R.string.set_account);
+        Accounts.Acc cur = Accounts.active(this);
+        addRow(new Row(R.drawable.ic_user, true, cur == null ? getString(R.string.acc_title) : cur.title(),
+                getString(R.string.acc_manage_sub), false, true),
+                v -> startActivity(new Intent(this, AccountActivity.class)));
+        addRow(new Row(R.drawable.ic_add, true, getString(R.string.acc_add), null, false, true), v -> {
+            Intent i = new Intent(this, LoginActivity.class);
+            i.putExtra("add", true);
+            startActivity(i);
+        });
+        if (cur != null) {
+            final String id = cur.id;
+            addRow(new Row(R.drawable.ic_logout, true, getString(R.string.acc_signout), null, false, false)
+                            .tint(Ui.color(this, R.color.bad)),
+                    v -> confirm(getString(R.string.acc_signout), getString(R.string.acc_signout_msg),
+                            R.string.logout, () -> Accounts.signOut(this, id)));
+        }
+
+
         // ---- general
-        content.addView(Ui.sectionTitle(this, getString(R.string.set_general)));
+        section(R.string.set_general);
         addRow(new Row(R.drawable.ic_language, true, getString(R.string.set_language), languageName(), false, true),
                 v -> pickLanguage());
         addRow(new Row(R.drawable.ic_settings, true, getString(R.string.set_theme), themeName(), false, true),
                 v -> pickTheme());
 
         // ---- updates
-        content.addView(Ui.sectionTitle(this, getString(R.string.upd_title)));
+        section(R.string.upd_title);
         addRow(new Row(R.drawable.ic_download, true, getString(R.string.upd_check),
                 getString(R.string.upd_current) + ": " + Updater.installedName(this), false, true), v -> {
             Intent i = new Intent(this, UpdateActivity.class);
@@ -72,7 +92,7 @@ public class SettingsActivity extends BaseRepoActivity {
         content.addView(auto.view);
 
         // ---- downloads
-        content.addView(Ui.sectionTitle(this, getString(R.string.dl_title)));
+        section(R.string.dl_title);
         final Ui.Toggle ask = Ui.toggle(this, content, R.string.dl_ask_location, R.string.dl_ask_location_sub,
                 Store.askSaveLocation(this));
         ask.onChange((b, on) -> Store.setAskSaveLocation(this, on));
@@ -97,7 +117,7 @@ public class SettingsActivity extends BaseRepoActivity {
                 false, true), v -> startActivity(new Intent(this, TransfersActivity.class)));
 
         // ---- tools
-        content.addView(Ui.sectionTitle(this, getString(R.string.app_tools)));
+        section(R.string.app_tools);
         addRow(new Row(R.drawable.ic_info, true, getString(R.string.nt_title), getString(R.string.nt_sub_row), false, true),
                 v -> startActivity(new Intent(this, NotificationsActivity.class)));
         addRow(new Row(R.drawable.ic_user, true, getString(R.string.x_account_security), null, false, true),
@@ -129,7 +149,7 @@ public class SettingsActivity extends BaseRepoActivity {
         content.addView(syntax.view);
 
         // ---- security
-        content.addView(Ui.sectionTitle(this, getString(R.string.sec_title)));
+        section(R.string.sec_title);
         final Ui.Toggle lock = Ui.toggle(this, content, R.string.lock_enable, R.string.lock_enable_sub,
                 AppLock.enabled(this));
         lock.onChange((b, on) -> {
@@ -225,32 +245,13 @@ public class SettingsActivity extends BaseRepoActivity {
         });
 
         // ---- proxy mirror (for places where github.com is blocked)
-        content.addView(Ui.sectionTitle(this, getString(R.string.mir_title)));
+        section(R.string.mir_title);
         addRow(new Row(R.drawable.ic_share, true, getString(R.string.mir_url),
                 MirrorDialog.summary(this), false, true),
                 v -> MirrorDialog.show(this, this::render));
 
-        // ---- account
-        content.addView(Ui.sectionTitle(this, getString(R.string.set_account)));
-        Accounts.Acc cur = Accounts.active(this);
-        addRow(new Row(R.drawable.ic_user, true, cur == null ? getString(R.string.acc_title) : cur.title(),
-                getString(R.string.acc_manage_sub), false, true),
-                v -> startActivity(new Intent(this, AccountActivity.class)));
-        addRow(new Row(R.drawable.ic_add, true, getString(R.string.acc_add), null, false, true), v -> {
-            Intent i = new Intent(this, LoginActivity.class);
-            i.putExtra("add", true);
-            startActivity(i);
-        });
-        if (cur != null) {
-            final String id = cur.id;
-            addRow(new Row(R.drawable.ic_logout, true, getString(R.string.acc_signout), null, false, false)
-                            .tint(Ui.color(this, R.color.bad)),
-                    v -> confirm(getString(R.string.acc_signout), getString(R.string.acc_signout_msg),
-                            R.string.logout, () -> Accounts.signOut(this, id)));
-        }
-
         // ---- about
-        content.addView(Ui.sectionTitle(this, getString(R.string.set_about)));
+        section(R.string.set_about);
         addRow(new Row(R.drawable.ic_info, true, getString(R.string.app_name),
                 getString(R.string.set_version, Updater.installedName(this), Updater.installedCode(this)), false, false), null);
         addRow(new Row(R.drawable.ic_sparkles, true, getString(R.string.whatsnew_row), getString(R.string.whatsnew_row_sub), false, true),
@@ -262,6 +263,39 @@ public class SettingsActivity extends BaseRepoActivity {
                 getPackageName() + " · Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")",
                 false, false), v -> copy("package", getPackageName()));
         content.addView(Ui.noteCard(this, getString(R.string.set_about_text), R.color.text_secondary));
+        applyCollapse();
+    }
+
+    private static final java.util.Set<Integer> EXPANDED = new java.util.HashSet<>(java.util.Arrays.asList(
+            R.string.set_account, R.string.set_general, R.string.sec_title));
+
+    private void section(final int res) {
+        android.widget.TextView t = Ui.sectionTitle(this, getString(res));
+        t.setTag(res);
+        t.setClickable(true);
+        t.setFocusable(true);
+        t.setMinHeight(Ui.dp(this, 48));
+        t.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        t.setOnClickListener(v -> {
+            if (!EXPANDED.remove(res)) EXPANDED.add(res);
+            applyCollapse();
+        });
+        content.addView(t);
+    }
+
+    private void applyCollapse() {
+        Integer head = null;
+        for (int i = 0; i < content.getChildCount(); i++) {
+            android.view.View v = content.getChildAt(i);
+            if (v instanceof android.widget.TextView && v.getTag() instanceof Integer) {
+                head = (Integer) v.getTag();
+                boolean open = EXPANDED.contains(head);
+                ((android.widget.TextView) v).setText((open ? "\u25BE  " : "\u25B8  ") + getString(head));
+                v.setContentDescription(getString(head) + ", " + getString(open ? R.string.set_expanded : R.string.set_collapsed));
+            } else if (head != null) {
+                v.setVisibility(EXPANDED.contains(head) ? android.view.View.VISIBLE : android.view.View.GONE);
+            }
+        }
     }
 
     private void pickLanguage() {

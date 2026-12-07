@@ -276,61 +276,14 @@ public class RepoHomeActivity extends BaseRepoActivity {
                 getString(R.string.branches_sub), false, true),
                 v -> startActivity(repoIntent(BranchesActivity.class)));
 
-        addRow(new Row(R.drawable.ic_branch, true, getString(R.string.fk_title),
-                getString(R.string.fk_sub), false, true),
-                v -> startActivity(repoIntent(ForkActivity.class)));
+        addRow(new Row(R.drawable.ic_pr, true, getString(R.string.x_pulls), null, false, true),
+                v -> startActivity(repoIntent(PullsActivity.class)));
 
         addRow(new Row(R.drawable.ic_chart, true, getString(R.string.insights),
                 getString(R.string.insights_sub), false, true),
                 v -> startActivity(repoIntent(InsightsActivity.class)));
 
-        addRow(new Row(R.drawable.ic_pr, true, getString(R.string.x_pulls), null, false, true),
-                v -> startActivity(repoIntent(PullsActivity.class)));
-        addRow(new Row(R.drawable.ic_tag, true, getString(R.string.x_labels), null, false, true),
-                v -> startActivity(repoIntent(LabelsActivity.class)));
-        addRow(new Row(R.drawable.ic_target, true, getString(R.string.x_milestones), null, false, true),
-                v -> startActivity(repoIntent(MilestonesActivity.class)));
-
-        addRow(new Row(R.drawable.ic_settings, true, getString(R.string.x_repo_admin), null, false, true),
-                v -> startActivity(repoIntent(RepoAdminActivity.class)));
-        addRow(new Row(R.drawable.ic_shield, true, getString(R.string.x_rulesets), null, false, true),
-                v -> startActivity(repoIntent(RulesetsActivity.class)));
-        addRow(new Row(R.drawable.ic_package, true, getString(R.string.x_environments), null, false, true),
-                v -> startActivity(repoIntent(EnvironmentsActivity.class)));
-        addRow(new Row(R.drawable.ic_run, true, getString(R.string.x_runners), null, false, true),
-                v -> startActivity(repoIntent(RunnersActivity.class)));
-        addRow(new Row(R.drawable.ic_shield, true, getString(R.string.x_alerts_dependabot), null, false, true),
-                v -> startActivity(repoIntent(AlertsActivity.class).putExtra("mode", "dependabot")));
-        addRow(new Row(R.drawable.ic_code, true, getString(R.string.x_alerts_code), null, false, true),
-                v -> startActivity(repoIntent(AlertsActivity.class).putExtra("mode", "code")));
-        addRow(new Row(R.drawable.ic_lock, true, getString(R.string.x_alerts_secret), null, false, true),
-                v -> startActivity(repoIntent(AlertsActivity.class).putExtra("mode", "secret")));
-        addRow(new Row(R.drawable.ic_user, true, getString(R.string.x_account_security), null, false, true),
-                v -> startActivity(repoIntent(AccountSecurityActivity.class)));
-        addRow(new Row(R.drawable.ic_star, true, getString(R.string.sl_add_to), null, false, true),
-                v -> StarListPicker.show(this, owner, repo));
-        addRow(new Row(R.drawable.ic_shield, true, getString(R.string.ky_verify), null, false, true),
-                v -> startActivity(new Intent(this, KeysActivity.class).putExtra("target_owner", owner)
-                        .putExtra("target_repo", repo).putExtra("target_branch", branch)));
-        addRow(new Row(R.drawable.ic_bell, true, getString(R.string.pu_repo_row), null, false, true),
-                v -> startActivity(repoIntent(PushSettingsActivity.class)));
-        addRow(new Row(R.drawable.ic_code, true, getString(R.string.x_gists), null, false, true),
-                v -> startActivity(repoIntent(GistsActivity.class)));
-        addRow(new Row(R.drawable.ic_issue, true, getString(R.string.x_discussions), null, false, true),
-                v -> startActivity(repoIntent(DiscussionsActivity.class)));
-        addRow(new Row(R.drawable.ic_grid, true, getString(R.string.x_projects), null, false, true),
-                v -> startActivity(repoIntent(ProjectsActivity.class)));
-        addRow(new Row(R.drawable.ic_language, true, getString(R.string.x_pages), null, false, true),
-                v -> startActivity(repoIntent(PagesActivity.class)));
-        addRow(new Row(R.drawable.ic_bolt, true, getString(R.string.x_webhooks), null, false, true),
-                v -> startActivity(repoIntent(WebhooksActivity.class)));
-        addRow(new Row(R.drawable.ic_file, true, getString(R.string.x_wiki), null, false, true),
-                v -> startActivity(repoIntent(WikiActivity.class)));
-
         content.addView(Ui.sectionTitle(this, getString(R.string.more)));
-
-        addRow(new Row(R.drawable.ic_clipboard, true, getString(R.string.pr_title), getString(R.string.pr_sub),
-                false, true), v -> startActivity(repoIntent(PromptsActivity.class)));
 
         addRow(new Row(R.drawable.ic_download, false, getString(R.string.download_zip),
                 getString(R.string.download_zip_sub, branch), false, false),
@@ -345,10 +298,8 @@ public class RepoHomeActivity extends BaseRepoActivity {
                 repoJson.optString("clone_url"), false, false),
                 v -> copy("clone", repoJson.optString("clone_url")));
 
-        if (canWrite) {
-            addRow(new Row(R.drawable.ic_settings, false, getString(R.string.repo_settings),
-                    null, false, true),
-                    v -> startActivity(repoIntent(RepoSettingsActivity.class)));
-        }
+        addRow(new Row(R.drawable.ic_settings, false, getString(R.string.repo_settings),
+                getString(R.string.rs_home_sub), false, true),
+                v -> startActivity(repoIntent(RepoSettingsActivity.class)));
     }
 }

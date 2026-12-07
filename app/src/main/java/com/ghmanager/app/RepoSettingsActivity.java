@@ -2,6 +2,7 @@ package com.ghmanager.app;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -36,10 +37,7 @@ public class RepoSettingsActivity extends BaseRepoActivity {
 
     @Override
     protected void onAccessChanged() {
-        if (!canWrite && !isFinishing()) {
-            requireWrite();
-            finish();
-        }
+        if (data != null && !isFinishing()) render();
     }
 
     @Override
@@ -47,11 +45,6 @@ public class RepoSettingsActivity extends BaseRepoActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_detail);
         bindHeader(getString(R.string.repo_settings), repo);
-        if (!canWrite) {
-            requireWrite();
-            finish();
-            return;
-        }
         content = findViewById(R.id.content);
         btnRefresh.setOnClickListener(v -> load());
         action(btnA1, R.drawable.ic_check, R.string.save, v -> save());
@@ -95,8 +88,15 @@ public class RepoSettingsActivity extends BaseRepoActivity {
         });
     }
 
-    private void render() {
-        content.removeAllViews();
+    private void tool(int icon, int title, View.OnClickListener l) {
+        content.addView(Ui.rowView(this, content, new Row(icon, true, getString(title), null, false, true), l));
+    }
+
+    private void toolSub(int icon, int title, int sub, View.OnClickListener l) {
+        content.addView(Ui.rowView(this, content, new Row(icon, true, getString(title), getString(sub), false, true), l));
+    }
+
+    private void renderForm() {
         LinearLayout form = Ui.box(this);
         fName = Ui.edit(this, getString(R.string.repo_name), data.optString("name"));
         fDesc = Ui.editMulti(this, getString(R.string.description), Fmt.s(data, "description"), 2);
@@ -136,34 +136,78 @@ public class RepoSettingsActivity extends BaseRepoActivity {
         save.setOnClickListener(v -> save());
         form.addView(save);
         content.addView(form);
+    }
 
-        content.addView(Ui.sectionTitle(this, getString(R.string.set_tools)));
-        content.addView(Ui.rowView(this, content, new Row(R.drawable.ic_lock, true,
-                getString(R.string.secrets), getString(R.string.set_secrets_sub), false, true), v -> {
-            Intent si = repoIntent(ActionsDataActivity.class);
-            si.putExtra("mode", "secrets");
-            startActivity(si);
-        }));
-        content.addView(Ui.rowView(this, content, new Row(R.drawable.ic_edit, true,
-                getString(R.string.variables), getString(R.string.set_vars_sub), false, true), v -> {
-            Intent vi = repoIntent(ActionsDataActivity.class);
-            vi.putExtra("mode", "variables");
-            startActivity(vi);
-        }));
-        content.addView(Ui.rowView(this, content, new Row(R.drawable.ic_settings, true,
-                getString(R.string.adv_title), getString(R.string.set_adv_sub), false, true),
-                v -> startActivity(repoIntent(AdvancedSettingsActivity.class))));
-        content.addView(Ui.rowView(this, content, new Row(R.drawable.ic_share, true,
-                getString(R.string.col_title), getString(R.string.set_collab_sub), false, true),
-                v -> startActivity(repoIntent(CollaboratorsActivity.class))));
+    private void render() {
+        content.removeAllViews();
+        btnA1.setVisibility(canWrite ? View.VISIBLE : View.GONE);
+        if (canWrite) renderForm();
+        else {
+            fName = null;
+            spBranch = null;
+        }
 
-        content.addView(Ui.sectionTitle(this, getString(R.string.danger_zone)));
-        LinearLayout danger = Ui.box(this);
-        Button del = Ui.button(this, R.string.delete_repo, false);
-        del.setTextColor(Ui.color(this, R.color.bad));
-        del.setOnClickListener(v -> deleteDialog());
-        danger.addView(del);
-        content.addView(danger);
+        if (canWrite) {
+            content.addView(Ui.sectionTitle(this, getString(R.string.set_tools)));
+            toolSub(R.drawable.ic_lock, R.string.secrets, R.string.set_secrets_sub, v -> {
+                Intent si = repoIntent(ActionsDataActivity.class);
+                si.putExtra("mode", "secrets");
+                startActivity(si);
+            });
+            toolSub(R.drawable.ic_edit, R.string.variables, R.string.set_vars_sub, v -> {
+                Intent vi = repoIntent(ActionsDataActivity.class);
+                vi.putExtra("mode", "variables");
+                startActivity(vi);
+            });
+            toolSub(R.drawable.ic_settings, R.string.adv_title, R.string.set_adv_sub,
+                    v -> startActivity(repoIntent(AdvancedSettingsActivity.class)));
+            toolSub(R.drawable.ic_share, R.string.col_title, R.string.set_collab_sub,
+                    v -> startActivity(repoIntent(CollaboratorsActivity.class)));
+        }
+
+        content.addView(Ui.sectionTitle(this, getString(R.string.rs_manage)));
+        tool(R.drawable.ic_settings, R.string.x_repo_admin, v -> startActivity(repoIntent(RepoAdminActivity.class)));
+        tool(R.drawable.ic_shield, R.string.x_rulesets, v -> startActivity(repoIntent(RulesetsActivity.class)));
+        tool(R.drawable.ic_tag, R.string.x_labels, v -> startActivity(repoIntent(LabelsActivity.class)));
+        tool(R.drawable.ic_target, R.string.x_milestones, v -> startActivity(repoIntent(MilestonesActivity.class)));
+        tool(R.drawable.ic_package, R.string.x_environments, v -> startActivity(repoIntent(EnvironmentsActivity.class)));
+        tool(R.drawable.ic_run, R.string.x_runners, v -> startActivity(repoIntent(RunnersActivity.class)));
+        tool(R.drawable.ic_bolt, R.string.x_webhooks, v -> startActivity(repoIntent(WebhooksActivity.class)));
+        toolSub(R.drawable.ic_branch, R.string.fk_title, R.string.fk_sub, v -> startActivity(repoIntent(ForkActivity.class)));
+
+        content.addView(Ui.sectionTitle(this, getString(R.string.rs_security)));
+        tool(R.drawable.ic_shield, R.string.x_alerts_dependabot,
+                v -> startActivity(repoIntent(AlertsActivity.class).putExtra("mode", "dependabot")));
+        tool(R.drawable.ic_code, R.string.x_alerts_code,
+                v -> startActivity(repoIntent(AlertsActivity.class).putExtra("mode", "code")));
+        tool(R.drawable.ic_lock, R.string.x_alerts_secret,
+                v -> startActivity(repoIntent(AlertsActivity.class).putExtra("mode", "secret")));
+        tool(R.drawable.ic_user, R.string.x_account_security,
+                v -> startActivity(repoIntent(AccountSecurityActivity.class)));
+        tool(R.drawable.ic_shield, R.string.ky_verify,
+                v -> startActivity(new Intent(this, KeysActivity.class).putExtra("target_owner", owner)
+                        .putExtra("target_repo", repo).putExtra("target_branch", branch)));
+
+        content.addView(Ui.sectionTitle(this, getString(R.string.rs_extras)));
+        tool(R.drawable.ic_star, R.string.sl_add_to, v -> StarListPicker.show(this, owner, repo));
+        tool(R.drawable.ic_bell, R.string.pu_repo_row, v -> startActivity(repoIntent(PushSettingsActivity.class)));
+        tool(R.drawable.ic_code, R.string.x_gists, v -> startActivity(repoIntent(GistsActivity.class)));
+        tool(R.drawable.ic_issue, R.string.x_discussions, v -> startActivity(repoIntent(DiscussionsActivity.class)));
+        tool(R.drawable.ic_grid, R.string.x_projects, v -> startActivity(repoIntent(ProjectsActivity.class)));
+        tool(R.drawable.ic_language, R.string.x_pages, v -> startActivity(repoIntent(PagesActivity.class)));
+        tool(R.drawable.ic_file, R.string.x_wiki, v -> startActivity(repoIntent(WikiActivity.class)));
+        toolSub(R.drawable.ic_clipboard, R.string.pr_title, R.string.pr_sub,
+                v -> startActivity(repoIntent(PromptsActivity.class)));
+
+        if (canWrite) {
+            content.addView(Ui.sectionTitle(this, getString(R.string.danger_zone)));
+            LinearLayout danger = Ui.box(this);
+            Button del = Ui.button(this, R.string.delete_repo, false);
+            del.setTextColor(Ui.color(this, R.color.bad));
+            del.setOnClickListener(v -> deleteDialog());
+            danger.addView(del);
+            content.addView(danger);
+        }
     }
 
     private static List<String> parseTopics(String text) {
@@ -177,7 +221,7 @@ public class RepoSettingsActivity extends BaseRepoActivity {
 
     private void save() {
         if (!requireWrite()) return;
-        if (data == null) return;
+        if (data == null || fName == null) return;
         final String newName = fName.getText().toString().trim();
         if (newName.isEmpty()) return;
         final String desc = fDesc.getText().toString().trim();
