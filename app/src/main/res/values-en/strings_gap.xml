@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rn_approve">Approve run</string>
+    <string name="rn_approve_msg">This run comes from a fork and waits for your approval. Review the changes before letting it run with the repository secrets.</string>
+    <string name="dpl_title">Deployments</string>
+    <string name="dpl_none">No deployments</string>
+    <string name="dpl_success">Success</string>
+    <string name="dpl_failure">Failed</string>
+    <string name="dpl_error">Error</string>
+    <string name="dpl_inactive">Inactive</string>
+    <string name="dpl_in_progress">In progress</string>
+    <string name="dpl_queued">Queued</string>
+    <string name="dpl_pending">Pending</string>
+    <string name="hl_title">Community health</string>
+    <string name="hl_health">Health score</string>
+    <string name="hl_description">Repository description</string>
+    <string name="hl_readme">README</string>
+    <string name="hl_license">License</string>
+    <string name="hl_contributing">Contributing guide</string>
+    <string name="hl_conduct">Code of conduct</string>
+    <string name="hl_issue_tpl">Issue template</string>
+    <string name="hl_pr_tpl">Pull request template</string>
+    <string name="hl_present">Present</string>
+    <string name="hl_missing">Missing</string>
+</resources>

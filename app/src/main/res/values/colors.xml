@@ -22,4 +22,5 @@
     <color name="warn">#F5B94A</color>
     <color name="info">#6AA6FF</color>
     <color name="ic_launcher_bg">#000000</color>
+    <color name="splash_bg">#F4F5F8</color>
 </resources>

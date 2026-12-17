@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sck_title">فحص أمان الحساب</string>
+    <string name="sck_empty">لا بيانات</string>
+    <string name="sck_summary">الملخص</string>
+    <string name="sck_summary_ok">لا ملاحظات</string>
+    <string name="sck_summary_n">%d ملاحظة تحتاج مراجعة</string>
+    <string name="sck_tfa">المصادقة الثنائية</string>
+    <string name="sck_tfa_unknown">غير معروفة، تلزم صلاحية user</string>
+    <string name="sck_on">مفعّلة</string>
+    <string name="sck_off">غير مفعّلة</string>
+    <string name="sck_scopes">صلاحيات التوكن</string>
+    <string name="sck_scopes_ok">لا صلاحيات واسعة</string>
+    <string name="sck_scopes_fg">توكن دقيق الصلاحيات أو غير معروف</string>
+    <string name="sck_scopes_risky">صلاحيات واسعة: %s</string>
+    <string name="sck_mail">البريد الإلكتروني</string>
+    <string name="sck_mail_ok">كل العناوين موثّقة</string>
+    <string name="sck_mail_bad">%d عنوان غير موثّق</string>
+    <string name="sck_mail_denied">غير متاح بهذا التوكن</string>
+    <string name="sck_ssh">مفتاح SSH</string>
+    <string name="sck_gpg">مفتاح GPG</string>
+    <string name="sck_age">أُضيف قبل %d يوماً</string>
+    <string name="sck_good">سليم</string>
+    <string name="sck_review_badge">راجع</string>
+    <string name="sck_new">جديد</string>
+    <string name="sck_old">قديم</string>
+    <string name="sck_expired">منتهٍ</string>
+    <string name="sck_review">اعتبر المفاتيح الحالية مراجَعة</string>
+    <string name="sck_review_sub">أي مفتاح يُضاف بعد ذلك يظهر كجديد</string>
+    <string name="sck_reviewed">تم الحفظ</string>
+</resources>

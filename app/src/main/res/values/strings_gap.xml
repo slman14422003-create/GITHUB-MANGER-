@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rn_approve">الموافقة على التشغيل</string>
+    <string name="rn_approve_msg">هذا التشغيل جاء من fork وينتظر موافقتك. راجع التغييرات قبل السماح له بالعمل مع أسرار المستودع.</string>
+    <string name="dpl_title">سجل النشر</string>
+    <string name="dpl_none">لا عمليات نشر</string>
+    <string name="dpl_success">نجح</string>
+    <string name="dpl_failure">فشل</string>
+    <string name="dpl_error">خطأ</string>
+    <string name="dpl_inactive">غير نشط</string>
+    <string name="dpl_in_progress">قيد التنفيذ</string>
+    <string name="dpl_queued">في الانتظار</string>
+    <string name="dpl_pending">معلّق</string>
+    <string name="hl_title">صحة المستودع</string>
+    <string name="hl_health">نسبة الصحة</string>
+    <string name="hl_description">وصف المستودع</string>
+    <string name="hl_readme">README</string>
+    <string name="hl_license">الرخصة</string>
+    <string name="hl_contributing">دليل المساهمة</string>
+    <string name="hl_conduct">مدونة السلوك</string>
+    <string name="hl_issue_tpl">قالب المشكلات</string>
+    <string name="hl_pr_tpl">قالب طلبات الدمج</string>
+    <string name="hl_present">موجود</string>
+    <string name="hl_missing">ناقص</string>
+</resources>

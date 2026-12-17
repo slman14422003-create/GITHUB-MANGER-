@@ -6,7 +6,7 @@
                 android:angle="270"
                 android:endColor="?attr/cBtnEnd"
                 android:startColor="?attr/cBtnStart" />
-            <corners android:radius="@dimen/radius_pill" />
+            <corners android:radius="@dimen/radius_m" />
         </shape>
     </item>
 </ripple>

@@ -204,7 +204,7 @@ public class UserProfileActivity extends BaseRepoActivity {
         t.setText(name.isEmpty() ? login : name);
         t.setTextColor(Ui.color(this, R.color.text_primary));
         t.setTextSize(22);
-        t.setTypeface(Typeface.create("serif", Typeface.NORMAL));
+        t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tl.topMargin = Ui.dp(this, 12);

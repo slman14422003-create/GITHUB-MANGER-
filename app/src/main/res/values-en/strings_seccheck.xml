@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sck_title">Account security check</string>
+    <string name="sck_empty">No data</string>
+    <string name="sck_summary">Summary</string>
+    <string name="sck_summary_ok">No findings</string>
+    <string name="sck_summary_n">%d finding(s) to review</string>
+    <string name="sck_tfa">Two-factor authentication</string>
+    <string name="sck_tfa_unknown">Unknown, needs the user scope</string>
+    <string name="sck_on">On</string>
+    <string name="sck_off">Off</string>
+    <string name="sck_scopes">Token scopes</string>
+    <string name="sck_scopes_ok">No broad scopes</string>
+    <string name="sck_scopes_fg">Fine-grained or unknown token</string>
+    <string name="sck_scopes_risky">Broad scopes: %s</string>
+    <string name="sck_mail">Email</string>
+    <string name="sck_mail_ok">All addresses verified</string>
+    <string name="sck_mail_bad">%d unverified address(es)</string>
+    <string name="sck_mail_denied">Not available with this token</string>
+    <string name="sck_ssh">SSH key</string>
+    <string name="sck_gpg">GPG key</string>
+    <string name="sck_age">Added %d days ago</string>
+    <string name="sck_good">OK</string>
+    <string name="sck_review_badge">Review</string>
+    <string name="sck_new">New</string>
+    <string name="sck_old">Old</string>
+    <string name="sck_expired">Expired</string>
+    <string name="sck_review">Mark current keys as reviewed</string>
+    <string name="sck_review_sub">Any key added later shows as new</string>
+    <string name="sck_reviewed">Saved</string>
+</resources>
