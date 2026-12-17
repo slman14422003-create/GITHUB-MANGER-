@@ -54,7 +54,7 @@ jobs:
       prerelease: ${{ steps.meta.outputs.prerelease }}
       version_code: ${{ steps.meta.outputs.version_code }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -75,7 +75,7 @@ jobs:
           [ -s "$RUNNER_TEMP/doctor-out/autofix.patch" ] || rm -f "$RUNNER_TEMP/doctor-out/autofix.patch"
           [ -f "$RUNNER_TEMP/doctor-report.md" ] && cp "$RUNNER_TEMP/doctor-report.md" "$RUNNER_TEMP/doctor-out/" || true
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: doctor
@@ -145,13 +145,13 @@ jobs:
           echo "gradle=$G" >> "$GITHUB_OUTPUT"
           echo "build_tools=$B" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Setup Android SDK (API 37 / Android 17)
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
           packages: 'build-tools;${{ steps.tc.outputs.build_tools }}'
 
@@ -164,7 +164,7 @@ jobs:
           sdkmanager --install "$PKG" >/dev/null
           ls "$ANDROID_HOME/platforms"
 
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: ${{ steps.tc.outputs.gradle }}
           cache-cleanup: on-success
@@ -241,7 +241,7 @@ jobs:
 
       - name: Upload test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports
           path: app/build/reports/tests
@@ -299,7 +299,7 @@ jobs:
           [ -s "$RUNNER_TEMP/autofix-out/autofix.patch" ] || rm -f "$RUNNER_TEMP/autofix-out/autofix.patch"
           [ -s "$RUNNER_TEMP/autofix-build.md" ] && cp "$RUNNER_TEMP/autofix-build.md" "$RUNNER_TEMP/autofix-out/" || true
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: autofix
@@ -400,7 +400,7 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: GitHubManager-${{ env.BUILD_TYPE }}-apk
           path: |
@@ -411,7 +411,7 @@ jobs:
 
       - name: Upload R8 mapping
         if: env.BUILD_TYPE == 'release'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mapping
           path: app/build/outputs/mapping/release/mapping.txt
@@ -431,7 +431,7 @@ jobs:
       TAG: ${{ needs.build.outputs.tag }}
       PRE: ${{ needs.build.outputs.prerelease }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: GitHubManager-release-apk
           path: dist
