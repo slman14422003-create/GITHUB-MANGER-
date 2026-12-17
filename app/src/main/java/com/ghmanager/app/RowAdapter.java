@@ -65,7 +65,7 @@ public class RowAdapter extends BaseAdapter {
         Ui.shapeRow(ctx, v, position == 0, position == rows.size() - 1,
                 r.checked ? R.color.accent_soft : R.color.surface);
         if (decorator != null) decorator.decorate(v, position);
-        if (position > animatedUpTo) {
+        if (position > animatedUpTo && position < 10) {
             animatedUpTo = position;
             Ui.enter(v, position);
         } else {

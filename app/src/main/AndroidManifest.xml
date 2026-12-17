@@ -189,6 +189,9 @@
         <activity android:name=".UserProfileActivity" android:exported="false" />
         <activity android:name=".FollowListActivity" android:exported="false" />
         <activity android:name=".KeysActivity" android:exported="false" />
+        <activity android:name=".SecurityCheckActivity" android:exported="false" />
+        <activity android:name=".DeploymentsActivity" android:exported="false" />
+        <activity android:name=".CommunityActivity" android:exported="false" />
         <activity android:name=".StarListsActivity" android:exported="false" />
         <activity android:name=".BackupActivity" android:exported="false" />
         <activity android:name=".PushSettingsActivity" android:exported="false" />

@@ -171,6 +171,8 @@ public class RepoSettingsActivity extends BaseRepoActivity {
         tool(R.drawable.ic_tag, R.string.x_labels, v -> startActivity(repoIntent(LabelsActivity.class)));
         tool(R.drawable.ic_target, R.string.x_milestones, v -> startActivity(repoIntent(MilestonesActivity.class)));
         tool(R.drawable.ic_package, R.string.x_environments, v -> startActivity(repoIntent(EnvironmentsActivity.class)));
+        tool(R.drawable.ic_clock, R.string.dpl_title, v -> startActivity(repoIntent(DeploymentsActivity.class)));
+        tool(R.drawable.ic_check_circle, R.string.hl_title, v -> startActivity(repoIntent(CommunityActivity.class)));
         tool(R.drawable.ic_run, R.string.x_runners, v -> startActivity(repoIntent(RunnersActivity.class)));
         tool(R.drawable.ic_bolt, R.string.x_webhooks, v -> startActivity(repoIntent(WebhooksActivity.class)));
         toolSub(R.drawable.ic_branch, R.string.fk_title, R.string.fk_sub, v -> startActivity(repoIntent(ForkActivity.class)));

@@ -21,7 +21,7 @@ final class OfflineBanner {
         if (!(content instanceof FrameLayout) || content.findViewWithTag(TAG) != null) return;
         final TextView t = new TextView(a);
         t.setTag(TAG);
-        t.setTextSize(12.5f);
+        t.setTextSize(13);
         t.setTextColor(Ui.color(a, R.color.text_primary));
         t.setGravity(Gravity.CENTER);
         int ph = Ui.dp(a, 14);
@@ -37,7 +37,7 @@ final class OfflineBanner {
         t.setOnClickListener(v -> a.startActivity(new Intent(a, SyncQueueActivity.class)));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        lp.bottomMargin = Ui.dp(a, 12);
+        lp.bottomMargin = Ui.dp(a, content.getTag(R.id.tag_nav) != null ? 76 : 12);
         content.addView(t, lp);
         final Runnable[] self = new Runnable[1];
         self[0] = () -> {

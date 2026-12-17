@@ -73,6 +73,7 @@ public class BrowserActivity extends BaseRepoActivity {
     // ---- select mode (delete one / several / all repository files in a single commit)
     private boolean selecting = false;
     final Set<String> selected = new LinkedHashSet<>();
+    private final Set<String> entered = new java.util.HashSet<>();
     private View hintRow, selBar, uploadBar, deleteBar;
     private TextView selCount, selAll, chipSelect;
     private Button btnDeleteSel;
@@ -533,7 +534,12 @@ public class BrowserActivity extends BaseRepoActivity {
             more.setOnClickListener(x -> itemMenu(o));
             View card = v.findViewById(R.id.card);
             card.setAlpha(selecting && !selected.contains(p) ? 0.7f : 1f);
-            if (pos < 18) Ui.enter(v, pos);
+            if (pos < 10 && entered.add(p)) {
+                Ui.enter(v, pos);
+            } else {
+                v.animate().cancel();
+                Fx.settle(v);
+            }
             return v;
         }
     };

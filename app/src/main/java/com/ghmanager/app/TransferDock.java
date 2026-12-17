@@ -196,7 +196,7 @@ final class TransferDock implements Transfers.Listener {
                 bind();
             });
             Ui.press(act, pauseBtn);
-            head.addView(pauseBtn, new LinearLayout.LayoutParams(Ui.dp(act, 40), Ui.dp(act, 40)));
+            head.addView(pauseBtn, new LinearLayout.LayoutParams(Ui.dp(act, 48), Ui.dp(act, 48)));
 
             ImageView cancel = new ImageView(act);
             cancel.setImageResource(R.drawable.ic_cancel);
@@ -207,7 +207,7 @@ final class TransferDock implements Transfers.Listener {
             cancel.setClickable(true);
             cancel.setOnClickListener(v -> job.cancel());
             Ui.press(act, cancel);
-            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(Ui.dp(act, 40), Ui.dp(act, 40));
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(Ui.dp(act, 48), Ui.dp(act, 48));
             cl.setMarginStart(Ui.dp(act, 2));
             head.addView(cancel, cl);
 
@@ -499,7 +499,7 @@ final class TransferDock implements Transfers.Listener {
         ViewGroup frame = refresh == null ? null : (ViewGroup) refresh.getParent();
         ViewGroup header = frame == null ? null : (ViewGroup) frame.getParent();
         if (header instanceof LinearLayout) {
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(act, 42), Ui.dp(act, 42));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(act, 48), Ui.dp(act, 48));
             lp.setMarginEnd(Ui.dp(act, 2));
             header.addView(button, header.indexOfChild(frame), lp);
             return;

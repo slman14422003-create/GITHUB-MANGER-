@@ -105,6 +105,7 @@ public class ReposActivity extends AppCompatActivity {
         Themes.apply(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_repos);
+        if (getResources().getConfiguration().screenHeightDp < 480) findViewById(R.id.largeTitle).setVisibility(android.view.View.GONE);
         buildSelectBar();
         BottomNav.attach(this, BottomNav.REPOS);
         getWindow().getDecorView().post(() -> Changelog.maybeShow(this));

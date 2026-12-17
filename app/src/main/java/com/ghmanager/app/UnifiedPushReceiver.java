@@ -5,13 +5,15 @@ import android.content.Context;
 import android.content.Intent;
 
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 
 public class UnifiedPushReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(final Context c, Intent i) {
         if (i == null || i.getAction() == null) return;
         String token = i.getStringExtra("token");
-        if (token == null || !token.equals(PushClient.sp(c).getString(PushClient.K_TOKEN, ""))) return;
+        String saved = PushClient.sp(c).getString(PushClient.K_TOKEN, "");
+        if (token == null || saved.isEmpty() || !MessageDigest.isEqual(token.getBytes(StandardCharsets.UTF_8), saved.getBytes(StandardCharsets.UTF_8))) return;
         if (!PushClient.on(c) || !"up".equals(PushClient.mode(c))) return;
         final Context app = c.getApplicationContext();
         switch (i.getAction()) {

@@ -48,7 +48,6 @@ public final class BottomNav {
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         // same side margin as the cards on every screen, floating a little above the bottom edge
-        bl.setMargins(Ui.dp(a, 14), Ui.dp(a, 4), Ui.dp(a, 14), Ui.dp(a, 10));
         wrap.addView(bar, bl);
         content.addView(wrap, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
@@ -65,7 +64,7 @@ public final class BottomNav {
     private static View build(final Activity a, final int selected) {
         LinearLayout bar = new LinearLayout(a);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setBackgroundResource(R.drawable.bg_nav);
+        bar.setBackgroundResource(R.drawable.bg_bottom_bar);
         bar.setPadding(Ui.dp(a, 8), Ui.dp(a, 6), Ui.dp(a, 8), Ui.dp(a, 6));
         bar.setBaselineAligned(false);
         for (int i = 0; i < LABELS.length; i++) {
@@ -89,13 +88,13 @@ public final class BottomNav {
         col.setMinimumHeight(Ui.dp(c, 56));
         col.setPadding(0, Ui.dp(c, 4), 0, Ui.dp(c, 4));
         col.setContentDescription(c.getString(LABELS[idx]));
+        col.setSelected(on);
 
         // the icon sits on a pill that is filled for the current screen
         FrameLayout pill = new FrameLayout(c);
-        pill.setBackgroundResource(on ? R.drawable.bg_pill_accent : 0);
         ImageView icon = new ImageView(c);
         icon.setImageResource(ICONS[idx]);
-        icon.setColorFilter(Ui.color(c, on ? R.color.accent_text : R.color.text_secondary));
+        icon.setColorFilter(Ui.color(c, on ? R.color.accent_text : R.color.text_hint));
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         pill.addView(icon, new FrameLayout.LayoutParams(Ui.dp(c, 24), Ui.dp(c, 24), Gravity.CENTER));
         col.addView(pill, new LinearLayout.LayoutParams(Ui.dp(c, 56), Ui.dp(c, 30)));
@@ -107,11 +106,15 @@ public final class BottomNav {
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.setGravity(Gravity.CENTER);
         t.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-        t.setTextColor(Ui.color(c, on ? R.color.text_primary : R.color.text_secondary));
+        t.setTextColor(Ui.color(c, on ? R.color.accent_text : R.color.text_hint));
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         tl.topMargin = Ui.dp(c, 2);
         col.addView(t, tl);
+        if (c.getResources().getConfiguration().screenHeightDp < 480) {
+            t.setVisibility(View.GONE);
+            col.setMinimumHeight(Ui.dp(c, 48));
+        }
         Ui.press(c, col);
         return col;
     }

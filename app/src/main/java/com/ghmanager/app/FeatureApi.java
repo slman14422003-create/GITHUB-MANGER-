@@ -315,6 +315,24 @@ final class FeatureApi extends ApiPart {
         return arr(repo(o, r) + "/actions/runs/" + runId + "/pending_deployments");
     }
 
+    public void approveRun(String o, String r, long runId) throws Exception {
+        request("POST", repo(o, r) + "/actions/runs/" + runId + "/approve", null);
+    }
+
+    public JSONObject communityProfile(String o, String r) throws Exception {
+        return obj(repo(o, r) + "/community/profile");
+    }
+
+    public JSONArray deployments(String o, String r) throws Exception {
+        return arr(repo(o, r) + "/deployments?per_page=30");
+    }
+
+    public String deploymentState(String o, String r, long id) throws Exception {
+        JSONArray a = arr(repo(o, r) + "/deployments/" + id + "/statuses?per_page=1");
+        JSONObject first = a.length() == 0 ? null : a.optJSONObject(0);
+        return first == null ? "" : first.optString("state");
+    }
+
     public void reviewDeployments(String o, String r, long runId, List<Long> envIds, boolean approve, String comment)
             throws Exception {
         JSONArray ids = new JSONArray();

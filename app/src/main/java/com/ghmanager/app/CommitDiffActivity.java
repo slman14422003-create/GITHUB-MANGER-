@@ -305,7 +305,7 @@ public class CommitDiffActivity extends BaseRepoActivity {
         t.setText(title);
         t.setTextColor(Ui.color(this, R.color.text_primary));
         t.setTextSize(18);
-        t.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        t.setTypeface(Typeface.DEFAULT_BOLD, Typeface.BOLD);
         t.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         t.setTextIsSelectable(true);
         card.addView(t);

@@ -121,6 +121,8 @@ public class AccountActivity extends BaseRepoActivity {
                     v -> showEmails());
             addRow(new Row(R.drawable.ic_lock, true, getString(R.string.acc_keys), null, false, true),
                     v -> startActivity(new Intent(this, KeysActivity.class)));
+            addRow(new Row(R.drawable.ic_shield, true, getString(R.string.sck_title), null, false, true),
+                    v -> startActivity(new Intent(this, SecurityCheckActivity.class)));
             addRow(new Row(R.drawable.ic_repo, true, getString(R.string.acc_orgs), null, false, true),
                     v -> startActivity(new Intent(this, OrgsActivity.class)));
             addRow(new Row(R.drawable.ic_star, true, getString(R.string.sl_title), null, false, true),
@@ -173,7 +175,7 @@ public class AccountActivity extends BaseRepoActivity {
         t.setText(name.isEmpty() ? login : name);
         t.setTextColor(Ui.color(this, R.color.text_primary));
         t.setTextSize(22);
-        t.setTypeface(Typeface.create("serif", Typeface.NORMAL));
+        t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

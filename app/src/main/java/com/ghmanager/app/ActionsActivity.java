@@ -616,7 +616,7 @@ public class ActionsActivity extends BaseRepoActivity {
         g.setColor(Ui.color(this, R.color.field));
         t.setBackground(g);
         TextView n = text(String.valueOf(count), 22, colorRes);
-        n.setTypeface(Typeface.SERIF);
+        n.setTypeface(Typeface.DEFAULT_BOLD);
         n.setGravity(Gravity.CENTER);
         TextView l = text(getString(labelRes), 12, R.color.text_secondary);
         l.setGravity(Gravity.CENTER);
@@ -684,7 +684,7 @@ public class ActionsActivity extends BaseRepoActivity {
         }
 
         TextView title = text(getString(R.string.act_dash_title), 17, R.color.text_primary);
-        title.setTypeface(Typeface.SERIF);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
         card.addView(title);
         TextView sub = text(getString(R.string.act_dash_sub, runs.size()), 12, R.color.text_secondary);
         sub.setPadding(0, Ui.dp(this, 2), 0, Ui.dp(this, 12));
@@ -865,7 +865,7 @@ public class ActionsActivity extends BaseRepoActivity {
         public void onBindViewHolder(RunHolder holder, int position) {
             RunItem item = getItem(position);
             bindRun(holder.itemView, item);
-            if (entered.add(item.id)) {
+            if (entered.add(item.id) && position < 10) {
                 Ui.enter(holder.itemView, position);
             } else {
                 holder.itemView.animate().cancel();

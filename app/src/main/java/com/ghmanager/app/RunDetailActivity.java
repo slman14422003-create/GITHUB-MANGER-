@@ -356,6 +356,13 @@ public class RunDetailActivity extends BaseRepoActivity {
             row.addView(cancel, weighted());
             any = true;
         } else {
+            if (canWrite && ("action_required".equals(s) || "action_required".equals(c))) {
+                Button approve = Ui.button(this, R.string.rn_approve, true);
+                approve.setOnClickListener(v -> confirm(getString(R.string.rn_approve), getString(R.string.rn_approve_msg),
+                        R.string.confirm_ok, () -> doRunAction("approve")));
+                row.addView(approve, weighted());
+                any = true;
+            }
             Button rerun = Ui.button(this, R.string.rerun, true);
             rerun.setOnClickListener(v -> doRunAction("rerun"));
             if (canWrite) {
@@ -428,6 +435,7 @@ public class RunDetailActivity extends BaseRepoActivity {
         bg(() -> {
             if ("cancel".equals(what)) api.cancelRun(owner, repo, runId, false);
             else if ("force".equals(what)) api.cancelRun(owner, repo, runId, true);
+            else if ("approve".equals(what)) api.feat().approveRun(owner, repo, runId);
             else if ("rerun_failed".equals(what)) api.rerunFailed(owner, repo, runId);
             else api.rerunRun(owner, repo, runId);
             post(() -> {

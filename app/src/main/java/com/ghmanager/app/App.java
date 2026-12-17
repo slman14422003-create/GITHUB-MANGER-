@@ -73,7 +73,7 @@ public class App extends Application {
                 OfflineBanner.attach(a);
                 int barColor = Ui.color(a, R.color.bg);
                 a.getWindow().setStatusBarColor(barColor);
-                a.getWindow().setNavigationBarColor(barColor);
+                a.getWindow().setNavigationBarColor(Build.VERSION.SDK_INT < 27 ? 0xFF000000 : barColor);
                 a.getWindow().getDecorView().setBackgroundColor(barColor);
                 if (Build.VERSION.SDK_INT >= 29) a.getWindow().setNavigationBarContrastEnforced(false);
                 final int side = Adaptive.sidePaddingPx(a);
