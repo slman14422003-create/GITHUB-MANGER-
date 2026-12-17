@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_appearance">Appearance</string>
+    <string name="set_files">Files and downloads</string>
+    <string name="set_sync">Sync and backup</string>
+    <string name="set_github">GitHub tools</string>
+</resources>

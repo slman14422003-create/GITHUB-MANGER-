@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_appearance">المظهر واللغة</string>
+    <string name="set_files">الملفات والتنزيلات</string>
+    <string name="set_sync">المزامنة والنسخ الاحتياطي</string>
+    <string name="set_github">أدوات GitHub</string>
+</resources>
