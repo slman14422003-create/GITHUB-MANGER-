@@ -31,7 +31,7 @@ jobs:
       # Gradle, AGP, libraries and build-tools; with it GitHub Actions are updated and pinned as well.
       PUSH_TOKEN: ${{ secrets.TOOLCHAIN_PAT || github.token }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
@@ -93,7 +93,7 @@ jobs:
           PY
           cat handover/update-info.json
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: toolchain-update-info

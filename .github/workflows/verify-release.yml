@@ -45,7 +45,7 @@ jobs:
     steps:
       - name: Download the updater result
         if: github.event_name == 'workflow_run'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: toolchain-update-info
           run-id: ${{ github.event.workflow_run.id }}
@@ -93,7 +93,7 @@ jobs:
       REF: ${{ needs.gate.outputs.ref }}
       PR: ${{ needs.gate.outputs.pr }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.gate.outputs.ref }}
           fetch-depth: 0
@@ -124,13 +124,13 @@ jobs:
       - name: Project doctor (read only)
         run: python3 tools/doctor.py --report "$RUNNER_TEMP/doctor-report.md" .
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Setup Android SDK 
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
           packages: 'build-tools;${{ steps.audit.outputs.build_tools }}'
 
@@ -143,7 +143,7 @@ jobs:
           sdkmanager --install "$PKG" >/dev/null
           ls "$ANDROID_HOME/platforms"
 
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: ${{ steps.audit.outputs.gradle }}
           cache-cleanup: on-success
